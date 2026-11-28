@@ -5,8 +5,8 @@
 ## Stare curentă
 
 - **Modul:** M1
-- **Pas:** 2 încheiat (următorul: pasul 3 — Deploy timpuriu)
-- **Ultimul commit:** vezi `git log` pe `m1/pas-2-docker-local-env`
+- **Pas:** 3 — cod încheiat, **deploy de confirmat de utilizator** (după confirmare: pasul 4 — Autentificare backend)
+- **Ultimul commit:** vezi `git log` pe `m1/pas-3-render-deploy`
 
 ## Pași încheiați
 
@@ -14,6 +14,7 @@
 |---|---|---|---|
 | 2026-11-28 | M1 · Pasul 1 | Scaffold Laravel 13 + React/TS, token-uri, comenzi standard, rutare SPA | `feat(m1): project scaffold` |
 | 2026-11-28 | M1 · Pasul 2 | Dockerfile multi-stage, entrypoint cu migrații, compose (app, Postgres, Mailpit), TrustProxies | `feat(m1): docker image and local environment` |
+| 2026-11-28 | M1 · Pasul 3 | render.yaml (Docker, Frankfurt, /up), instrucțiuni Neon + Render în README; deploy de confirmat | `feat(m1): render blueprint and deploy guide` |
 
 ## Decizii luate în timpul implementării
 
@@ -30,6 +31,9 @@
 - **2026-11-28 · M1/2:** serviciul `app` din `docker-compose.yml` e imaginea de producție (varianta A); lucrul zilnic rămâne pe host (`php artisan serve` + `npm run dev`) cu Postgres și Mailpit din compose.
 - **2026-11-28 · M1/2:** imagini: `node:24-alpine` (doar build), `serversideup/php:8.6-fpm-nginx` (producție), `postgres:17-alpine` și `axllent/mailpit:v1.34.0` (doar local).
 - **2026-11-28 · M1/2:** TrustProxies are încredere în toate proxy-urile (arhitectura.md §2), dar doar pentru antetele `For`/`Proto`/`Port`, nu și `X-Forwarded-Host`; în producție URL-urile generate sunt fixate pe `APP_URL` (`URL::forceRootUrl`), ca linkurile din emailuri să nu poată fi deturnate.
+- **2026-11-28 · M1/3:** `APP_URL` nu e în `render.yaml`: dacă lipsește, aplicația folosește `RENDER_EXTERNAL_URL` (injectat de Render); se setează manual doar pentru un domeniu propriu. **De confirmat de utilizator** (arhitectura.md §5 îl listează).
+- **2026-11-28 · M1/3:** `APP_KEY` cu `sync: false` (valoarea `generateValue` din Render nu e o cheie Laravel validă); se generează local cu `php artisan key:generate --show`.
+- **2026-11-28 · M1/3:** `DB_SSLMODE=require` ca nivel minim de TLS, pe lângă `sslmode=require` din `DB_URL`; timeout de conectare 10 s; `migrate` reîncearcă de 10 ori la pornire (Neon cold start).
 
 ## M1 · Pasul 1 — Scaffold · 2026-11-28
 - Branch: `m1/pas-1-scaffold` · commit `feat(m1): project scaffold`
@@ -64,6 +68,25 @@
 - Întrebări deschise / propuneri de modificare a docs:
   - `composer.json` cere `php ^8.3`, dar `composer.lock` conține pachete de dev care cer PHP ≥ 8.4; propun „PHP 8.4+” în README și `docs/arhitectura.md` §1, sau fixarea `config.platform.php`;
   - `docs/arhitectura.md` §3: propun adăugarea imaginilor de dev (`postgres:17-alpine`, `axllent/mailpit`) și a imaginii de build `node:24-alpine`.
+
+## M1 · Pasul 3 — Deploy timpuriu · 2026-11-28
+- Branch: `m1/pas-3-render-deploy` · commit `feat(m1): render blueprint and deploy guide`
+- Făcut: `render.yaml` (Web Service Docker, Frankfurt, plan Free, `healthCheckPath: /up`, autoDeploy din `main`; variabilele de producție din arhitectura.md §5, secretele cu `sync: false`); `APP_URL` cu fallback pe `RENDER_EXTERNAL_URL`; timeout de conectare pgsql 10 s și `DB_SSLMODE=require`; 10 reîncercări la `migrate`; README „Deploy pe Render + Neon” (Neon Frankfurt pooled cu `sslmode=require`, `APP_KEY`, Blueprint, verificare, depanare); `BNR_TIMEOUT_SECONDS` în `.env.example`.
+- Teste: 18 Pest, 3 Vitest, toate trec
+- Criterii de acceptare: **în așteptarea deploy-ului real** (pasul cere confirmarea utilizatorului):
+  - [ ] utilizatorul face deploy urmând doar `README.md`;
+  - [ ] URL-ul `https://...onrender.com` servește pagina React;
+  - [ ] migrațiile au rulat pe Neon.
+  - Dovadă locală (simulare de producție): imaginea cu `APP_ENV=production`, fără `APP_URL`, cu `RENDER_EXTERNAL_URL` și `DB_URL` în format Neon → migrațiile rulează, `/up` 200, asset-urile pe `https://…onrender.com`, cookie-uri `secure`, 404 JSON în română.
+- Note din revizie (neblocante):
+  - pentru Neon se poate folosi `sslmode=verify-full&sslrootcert=system` (verifică și certificatul); arhitectura.md §5 cere `require`;
+  - un `migrate` eșuat afișează în loguri host-ul, baza și eventual utilizatorul DB (nu parola); acceptabil pentru depanare;
+  - pasul 4: SMTP cu TLS obligatoriu (`MAIL_SCHEME`), `SESSION_ENCRYPT=true` în producție, `SESSION_DOMAIN` rămâne gol pe `*.onrender.com`;
+  - la runtime, cu Neon adormit, utilizatorul primește un 500 generic după 10 s; mesajul clar cerut de arhitectura.md §2 vine odată cu stările globale (X*);
+  - migrațiile rulează prin conexiunea pooled (cum cere §5); dacă PgBouncer dă erori la `migrate`, se trece pe conexiunea directă doar pentru migrații.
+- Întrebări deschise / propuneri de modificare a docs:
+  - confirmă omiterea `APP_URL` din `render.yaml` (fallback pe `RENDER_EXTERNAL_URL`); propun o notă în arhitectura.md §5;
+  - vrei `sslmode=verify-full` în loc de `require`? (ar schimba arhitectura.md §5).
 
 ## Întrebări deschise
 
