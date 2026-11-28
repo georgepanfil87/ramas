@@ -5,8 +5,8 @@
 ## Stare curentă
 
 - **Modul:** M1
-- **Pas:** 3 — cod încheiat, **deploy de confirmat de utilizator** (după confirmare: pasul 4 — Autentificare backend)
-- **Ultimul commit:** vezi `git log` pe `m1/pas-3-render-deploy`
+- **Pas:** 3 încheiat (următorul: pasul 4 — Autentificare backend)
+- **Ultimul commit:** vezi `git log` pe `m1/pas-3-deploy-confirmation`
 
 ## Pași încheiați
 
@@ -14,7 +14,7 @@
 |---|---|---|---|
 | 2026-11-28 | M1 · Pasul 1 | Scaffold Laravel 13 + React/TS, token-uri, comenzi standard, rutare SPA | `feat(m1): project scaffold` |
 | 2026-11-28 | M1 · Pasul 2 | Dockerfile multi-stage, entrypoint cu migrații, compose (app, Postgres, Mailpit), TrustProxies | `feat(m1): docker image and local environment` |
-| 2026-11-28 | M1 · Pasul 3 | render.yaml (Docker, Frankfurt, /up), instrucțiuni Neon + Render în README; deploy de confirmat | `feat(m1): render blueprint and deploy guide` |
+| 2026-11-28 | M1 · Pasul 3 | render.yaml (Docker, Frankfurt, /up), instrucțiuni Neon + Render în README; deploy confirmat pe Render + Neon | `feat(m1): render blueprint and deploy guide` |
 
 ## Decizii luate în timpul implementării
 
@@ -73,10 +73,10 @@
 - Branch: `m1/pas-3-render-deploy` · commit `feat(m1): render blueprint and deploy guide`
 - Făcut: `render.yaml` (Web Service Docker, Frankfurt, plan Free, `healthCheckPath: /up`, autoDeploy din `main`; variabilele de producție din arhitectura.md §5, secretele cu `sync: false`); `APP_URL` cu fallback pe `RENDER_EXTERNAL_URL`; timeout de conectare pgsql 10 s și `DB_SSLMODE=require`; 10 reîncercări la `migrate`; README „Deploy pe Render + Neon” (Neon Frankfurt pooled cu `sslmode=require`, `APP_KEY`, Blueprint, verificare, depanare); `BNR_TIMEOUT_SECONDS` în `.env.example`.
 - Teste: 18 Pest, 3 Vitest, toate trec
-- Criterii de acceptare: **în așteptarea deploy-ului real** (pasul cere confirmarea utilizatorului):
-  - [ ] utilizatorul face deploy urmând doar `README.md`;
-  - [ ] URL-ul `https://...onrender.com` servește pagina React;
-  - [ ] migrațiile au rulat pe Neon.
+- Criterii de acceptare: toate ✅ (confirmate de utilizator pe 2026-11-28, după deploy-ul real):
+  - [x] utilizatorul face deploy urmând doar `README.md`;
+  - [x] URL-ul `https://...onrender.com` servește pagina React;
+  - [x] migrațiile au rulat pe Neon.
   - Dovadă locală (simulare de producție): imaginea cu `APP_ENV=production`, fără `APP_URL`, cu `RENDER_EXTERNAL_URL` și `DB_URL` în format Neon → migrațiile rulează, `/up` 200, asset-urile pe `https://…onrender.com`, cookie-uri `secure`, 404 JSON în română.
 - Note din revizie (neblocante):
   - pentru Neon se poate folosi `sslmode=verify-full&sslrootcert=system` (verifică și certificatul); arhitectura.md §5 cere `require`;
