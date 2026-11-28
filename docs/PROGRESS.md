@@ -41,6 +41,7 @@
 - **2026-11-28 · M1/4 (confirmat de utilizator):** `GET /auth/me` e rută protejată (neverificat → 403; starea vine din răspunsul la login, `email_verified`); `SANCTUM_STATEFUL_DOMAINS` gol → valorile implicite + host-ul din `APP_URL`; linkul de verificare limitat la 6/min; cererea de link și resetarea au limite separate de 3/min; tokenurile API Sanctum sunt dezactivate (doar sesiune SPA); parolele peste 72 de bytes sunt respinse (limita bcrypt); `render.yaml`: `MAIL_SCHEME=smtps` pe 465, `SESSION_ENCRYPT=true`; compose fixează `APP_NAME`, `APP_LOCALE`, `MAIL_FROM_NAME`.
 - **2026-11-28 · M1/5 (utilizator):** A4 fără câmp „Confirmă parola” (abatere de la mockup); bifa Termeni + Politica de confidențialitate obligatorie pe A2, validată și pe server (`terms` accepted, nu se salvează), linkurile duc la „În curând” până la paginile legale; indicatorul de parolă arată doar lungimea (fără „Bună/Slabă”); S1 cu toate intrările din mockup, toate spre „În curând”.
 - **2026-11-28 · M1/5 (implementare):** căile SPA în engleză (`/login`, `/register`, `/verify-email`, `/forgot-password`, `/reset-password/:token`, `/more`, `/legal/terms`, `/legal/privacy`); „Am greșit adresa” → `/register`; pe desktop blocul utilizatorului deschide S1; tema urmează sistemul; ecranele de auth pe desktop sunt o coloană centrată (mockup-ul are doar varianta de telefon); exporturile din mockup sunt pe planșe, nu per ID.
+- **2026-11-28 · M1/5 (utilizator):** valori dark pentru token-urile secundare: `primary-hover` `#A9C6E5`, `income-subtle` `#1B3226`, `warning-subtle` `#3A2B12` / text `#F0B357`, `badge-neutral` `#2E2B26` / text `#D9D4CA`, `badge-auto` `#1E2C3B` / text `#8FB4DB`, `outline-border` `#3F5468` (decorativ); A3 păstrează emailul în `sessionStorage` și are „Ieși din cont”.
 
 ## M1 · Pasul 1 — Scaffold · 2026-11-28
 - Branch: `m1/pas-1-scaffold` · commit `feat(m1): project scaffold`
@@ -131,9 +132,8 @@
   - token-urile dark lipsă (`income-subtle`, `warning-subtle*`, `badge-*`) afectează mesajele în modul întunecat;
   - CLI-ul shadcn a instalat greșit pachetul npm `cn` (alias nerezolvat); a fost eliminat, componentele folosesc `@/lib/utils`.
 - Întrebări deschise / propuneri de modificare a docs:
-  - A3 pentru utilizatorul neverificat după reîncărcare: păstrez emailul în sesiune (sessionStorage) și/sau adaug „Ieși din cont” (abatere de la mockup)?
-  - `docs/design/mockup.md`: exporturile sunt pe planșe; propun actualizarea indexului de nume;
-  - `docs/design/tokens.md`: scara tipografică ca token-uri și valorile dark lipsă;
+  - A3 pentru utilizatorul neverificat după reîncărcare — răspuns utilizator: ambele. Rezolvat pe `m1/pas-5-verify-email-session`: emailul se păstrează în `sessionStorage` (tab-ul curent; se șterge la verificare și la logout), iar A3 are „Ieși din cont” pentru utilizatorul logat și neverificat (abatere de la mockup, aprobată); 3 teste noi (`verifyEmail.test.tsx`);
+  - `docs/design/mockup.md` și `docs/design/tokens.md` — utilizatorul a cerut modificarea: Claude Code nu scrie în `docs/` (CLAUDE.md §1.6, hook), deci a pregătit un patch (index pe planșe, valorile dark aprobate, valorile dark propuse, token-uri `text-*`) pe care îl aplică utilizatorul; valorile dark propuse au fost aprobate de utilizator și sunt în `resources/css/app.css`; patch-ul conține și modificările pentru `docs/arhitectura.md` (PHP 8.4+, librăriile, uneltele și imaginile aprobate, Have I Been Pwned, nota despre `APP_URL`);
   - planșa Im (importul de extrase bancare) din `docs/design/screens/` e încă necomisă: hook-ul de siguranță o blochează, o comite utilizatorul.
 
 ## Întrebări deschise

@@ -82,6 +82,17 @@
     --warning: #f0b357;
     --danger: #f07a6e;
     --destructive: #f07a6e;
+
+    /* Secondary tokens, dark values approved at M1 step 5 (tokens.md). */
+    --primary-hover: #a9c6e5;
+    --income-subtle: #1b3226;
+    --warning-subtle: #3a2b12;
+    --warning-subtle-foreground: #f0b357;
+    --badge-neutral: #2e2b26;
+    --badge-neutral-foreground: #d9d4ca;
+    --badge-auto: #1e2c3b;
+    --badge-auto-foreground: #8fb4db;
+    --outline-border: #3f5468;
 }
 
 @theme inline {

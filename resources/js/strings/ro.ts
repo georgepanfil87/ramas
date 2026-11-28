@@ -73,6 +73,8 @@ export const ro = {
             resendIn: (time: string) => `Retrimite emailul în ${time}`,
             resent: 'Ți-am trimis un link nou.',
             wrongAddress: 'Am greșit adresa',
+            logout: 'Ieși din cont',
+            logoutFailed: 'Nu te-am putut deconecta. Încearcă din nou.',
         },
         forgot: {
             title: 'Ai uitat parola?',

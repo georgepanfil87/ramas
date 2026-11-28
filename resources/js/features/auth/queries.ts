@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '@/lib/api';
 import type { EmailValues, LoginValues, RegisterValues } from './schemas';
+import { forgetPendingEmail, rememberPendingEmail } from './pendingEmail';
 import type { MessageResponse, User } from './types';
 
 export const meQueryKey = ['auth', 'me'] as const;
@@ -17,6 +18,7 @@ export function useSession() {
         queryFn: async (): Promise<Session> => {
             try {
                 const { data } = await api.get<{ data: User }>('/auth/me', { skipUnauthorizedHandler: true });
+                forgetPendingEmail();
                 return { status: 'authenticated', user: data };
             } catch (error) {
                 if (error instanceof ApiError && error.status === 401) {
@@ -40,6 +42,11 @@ export function useLogin() {
         mutationFn: (values: LoginValues) =>
             api.post<{ data: User }>('/auth/login', values, { skipUnauthorizedHandler: true }),
         onSuccess: ({ data }) => {
+            if (data.email_verified) {
+                forgetPendingEmail();
+            } else {
+                rememberPendingEmail(data.email);
+            }
             queryClient.setQueryData<Session>(
                 meQueryKey,
                 data.email_verified ? { status: 'authenticated', user: data } : { status: 'unverified' },
@@ -51,6 +58,7 @@ export function useLogin() {
 export function useRegister() {
     return useMutation({
         mutationFn: (values: RegisterValues) => api.post<MessageResponse>('/auth/register', values),
+        onSuccess: (_data, values) => rememberPendingEmail(values.email.trim().toLowerCase()),
     });
 }
 
@@ -80,6 +88,7 @@ export function useLogout() {
         mutationFn: () => api.post<undefined>('/auth/logout', undefined, { skipUnauthorizedHandler: true }),
         // Only a confirmed logout clears the local state: if the request fails the session is still valid.
         onSuccess: () => {
+            forgetPendingEmail();
             queryClient.clear();
             queryClient.setQueryData<Session>(meQueryKey, { status: 'guest' });
         },
