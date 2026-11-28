@@ -13,6 +13,9 @@ services:
         required: false
     environment:
       PORT: 8080
+      APP_NAME: Rămas
+      APP_LOCALE: ro
+      APP_FALLBACK_LOCALE: ro
       APP_URL: http://localhost:8000
       DB_URL: ""
       DB_CONNECTION: pgsql
@@ -28,6 +31,7 @@ services:
       MAIL_MAILER: smtp
       MAIL_HOST: mailpit
       MAIL_PORT: 1025
+      MAIL_FROM_NAME: Rămas
     depends_on:
       postgres:
         condition: service_healthy

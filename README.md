@@ -27,7 +27,8 @@ php artisan key:generate
 | `postgres` | PostgreSQL 17; bazele `ramas` (aplicația) și `ramas_test` (Pest) | `localhost:5432`, utilizator `ramas` / `ramas` |
 | `mailpit` | captează emailurile trimise | http://localhost:8025 (SMTP pe `1025`) |
 
-`app` citește `APP_KEY` și restul valorilor din `.env`; conexiunea la baza de date și la Mailpit e fixată în `docker-compose.yml`.
+`app` citește `APP_KEY` și restul valorilor din `.env`; numele aplicației, limba (`ro`), baza de date și Mailpit sunt fixate în `docker-compose.yml`.
+Emailurile trimise de aplicație (verificare, resetare parolă) apar în Mailpit, la http://localhost:8025.
 După modificări de cod, imaginea se reconstruiește cu `docker compose up --build`.
 
 ## Lucru zilnic (hot reload)
@@ -84,10 +85,10 @@ Copiază tot rezultatul, inclusiv prefixul `base64:`. Acesta e `APP_KEY`. Nu-l c
    |---|---|
    | `APP_KEY` | valoarea de la pasul 2 |
    | `DB_URL` | connection string-ul pooled de la pasul 1 |
-   | `SESSION_DOMAIN`, `SANCTUM_STATEFUL_DOMAINS` | lași gol (se folosesc din M1 pasul 4) |
-   | `MAIL_HOST`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS` | datele furnizorului SMTP, sau gol până la M1 pasul 4 (emailurile) |
+   | `SESSION_DOMAIN`, `SANCTUM_STATEFUL_DOMAINS` | lași gol: pe `*.onrender.com` cookie-ul rămâne pe domeniul serviciului, iar Sanctum folosește automat adresa aplicației. Le completezi doar pentru un domeniu propriu |
+   | `MAIL_HOST`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS` | datele furnizorului SMTP. Fără ele, emailurile de verificare și de resetare nu pleacă |
 
-   Restul variabilelor au valori fixe în `render.yaml`. `APP_URL` nu trebuie setat: aplicația folosește automat adresa
+   Restul variabilelor au valori fixe în `render.yaml`. Emailul folosește SMTP cu TLS implicit (`MAIL_SCHEME=smtps`, portul `465`); dacă furnizorul tău cere alt port, îl schimbi în **Environment**. `APP_URL` nu trebuie setat: aplicația folosește automat adresa
    `https://<serviciu>.onrender.com` (`RENDER_EXTERNAL_URL`). Îl adaugi în **Environment** doar dacă pui un domeniu propriu.
 3. **Apply**. Primul build durează câteva minute.
 

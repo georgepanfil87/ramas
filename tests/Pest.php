@@ -1,9 +1,12 @@
 <?php
 
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /*
-| Feature tests run against Postgres (CLAUDE.md §5). RefreshDatabase is enabled
-| once the first migrations and the local Postgres (M1 step 2) exist.
+| Feature tests run against Postgres (CLAUDE.md §5): the `ramas_test` database from
+| docker compose (see phpunit.xml).
 */
-pest()->extend(TestCase::class)->in('Feature');
+pest()->extend(TestCase::class)
+    ->use(RefreshDatabase::class)
+    ->in('Feature');
