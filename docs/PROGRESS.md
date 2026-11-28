@@ -136,6 +136,13 @@
   - `docs/design/mockup.md` și `docs/design/tokens.md` — utilizatorul a cerut modificarea: Claude Code nu scrie în `docs/` (CLAUDE.md §1.6, hook), deci a pregătit un patch (index pe planșe, valorile dark aprobate, valorile dark propuse, token-uri `text-*`) pe care îl aplică utilizatorul; valorile dark propuse au fost aprobate de utilizator și sunt în `resources/css/app.css`; patch-ul conține și modificările pentru `docs/arhitectura.md` (PHP 8.4+, librăriile, uneltele și imaginile aprobate, Have I Been Pwned, nota despre `APP_URL`);
   - planșa Im (importul de extrase bancare) din `docs/design/screens/` e încă necomisă: hook-ul de siguranță o blochează, o comite utilizatorul.
 
+## M1 · Pasul 5 — remediere: email care nu poate fi trimis · 2026-11-28
+- Branch: `m1/pas-5-mail-failure` · commit `fix(m1): registration succeeds when mail cannot be sent`
+- Problema: pe Render fără date SMTP, înregistrarea crea contul, dar răspundea 500; la reîncercare apărea „Există deja un cont cu acest email”.
+- Făcut: `App\Support\MailDelivery::attempt()` prinde erorile de transport SMTP la înregistrare, retrimiterea verificării și cererea de resetare a parolei; eroarea se raportează (în log doar `mail.transport_failed` și codul, fără adrese), iar răspunsul rămâne cel normal (201 / 202 neutru); utilizatorul ajunge pe A3 și poate cere retrimiterea după ce SMTP-ul e configurat. README: nota despre SMTP lipsă.
+- Teste: 68 Pest (3 noi în `MailFailureTest`, care pică fără remediere), 32 Vitest, toate trec.
+- De făcut de utilizator: cont la un furnizor SMTP din UE (propunere: Brevo), de preferat cu domeniu propriu, apoi `MAIL_HOST`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS` în Render.
+
 ## Întrebări deschise
 
 - Niciuna. Propuneri de modificare a docs (le aplică utilizatorul):

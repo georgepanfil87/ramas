@@ -86,7 +86,7 @@ Copiază tot rezultatul, inclusiv prefixul `base64:`. Acesta e `APP_KEY`. Nu-l c
    | `APP_KEY` | valoarea de la pasul 2 |
    | `DB_URL` | connection string-ul pooled de la pasul 1 |
    | `SESSION_DOMAIN`, `SANCTUM_STATEFUL_DOMAINS` | lași gol: pe `*.onrender.com` cookie-ul rămâne pe domeniul serviciului, iar Sanctum folosește automat adresa aplicației. Le completezi doar pentru un domeniu propriu |
-   | `MAIL_HOST`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS` | datele furnizorului SMTP. Fără ele, emailurile de verificare și de resetare nu pleacă |
+   | `MAIL_HOST`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS` | datele furnizorului SMTP. Fără ele, emailurile de verificare și de resetare nu pleacă: conturile se creează, iar după ce configurezi SMTP-ul utilizatorul cere un link nou din ecranul „Verifică-ți emailul” (eroarea apare în Logs ca `mail.transport_failed`) |
 
    Restul variabilelor au valori fixe în `render.yaml`. Emailul folosește SMTP cu TLS implicit (`MAIL_SCHEME=smtps`, portul `465`); dacă furnizorul tău cere alt port, îl schimbi în **Environment**. `APP_URL` nu trebuie setat: aplicația folosește automat adresa
    `https://<serviciu>.onrender.com` (`RENDER_EXTERNAL_URL`). Îl adaugi în **Environment** doar dacă pui un domeniu propriu.
