@@ -57,6 +57,7 @@
 }
 
 .dark {
+    /* Light is the default theme; the `dark` class will be set by the theme switch in S2 (not by the OS). */
     --background: #141311;
     --foreground: #ece8e0;
     --muted: #2a2723; /* proposed */
