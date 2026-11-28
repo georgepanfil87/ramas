@@ -1,11 +1,17 @@
 <?php
 
+use App\Http\Middleware\EnsureEmailIsVerified;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -23,21 +29,61 @@ return Application::configure(basePath: dirname(__DIR__))
                 | Request::HEADER_X_FORWARDED_PORT
                 | Request::HEADER_X_FORWARDED_PROTO,
         );
+
+        // Sanctum SPA authentication: session cookie + CSRF for requests from the app's own origin.
+        $middleware->statefulApi();
+
+        $middleware->alias(['verified' => EnsureEmailIsVerified::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
 
-        // Uniform API error shape: { "message": "...", "errors": { ... } } (CLAUDE.md §4).
-        $exceptions->render(function (NotFoundHttpException $e, Request $request): ?JsonResponse {
+        // SMTP errors often quote the recipient address: log only a code (CLAUDE.md §6).
+        $exceptions->report(function (TransportExceptionInterface $e): false {
+            Log::error('mail.transport_failed', ['exception' => $e::class, 'code' => $e->getCode()]);
+
+            return false;
+        });
+
+        // Uniform API error shape: { "message": "...", "errors": { ... } } (CLAUDE.md §4), in Romanian.
+        $exceptions->render(function (AuthenticationException $e, Request $request): ?JsonResponse {
             if (! $request->is('api', 'api/*')) {
                 return null;
             }
 
-            return new JsonResponse([
-                'message' => __('errors.not_found'),
-                'errors' => new stdClass,
-            ], 404);
+            return new JsonResponse(['message' => __('errors.unauthenticated'), 'errors' => new stdClass], 401);
+        });
+
+        $exceptions->render(function (HttpExceptionInterface $e, Request $request): ?JsonResponse {
+            if (! $request->is('api', 'api/*')) {
+                return null;
+            }
+
+            $status = $e->getStatusCode();
+            $headers = $e->getHeaders();
+
+            $message = match ($status) {
+                403 => __('errors.forbidden'),
+                404 => __('errors.not_found'),
+                405 => __('errors.method_not_allowed'),
+                419 => __('errors.csrf_mismatch'),
+                429 => __('errors.too_many_requests', ['seconds' => $headers['Retry-After'] ?? 60]),
+                default => __('errors.generic'),
+            };
+
+            return new JsonResponse(['message' => $message, 'errors' => new stdClass], $status, $headers);
+        });
+
+        // Anything unexpected on /api: uniform 500 without internals (details stay visible with APP_DEBUG=true).
+        $exceptions->render(function (Throwable $e, Request $request): ?JsonResponse {
+            if (! $request->is('api', 'api/*') || config('app.debug')
+                || $e instanceof ValidationException || $e instanceof HttpResponseException
+                || $e instanceof HttpExceptionInterface || $e instanceof AuthenticationException) {
+                return null;
+            }
+
+            return new JsonResponse(['message' => __('errors.generic'), 'errors' => new stdClass], 500);
         });
     })->create();

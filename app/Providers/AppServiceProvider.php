@@ -2,8 +2,13 @@
 
 namespace App\Providers;
 
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Str;
+use Laravel\Sanctum\Sanctum;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -26,5 +31,40 @@ class AppServiceProvider extends ServiceProvider
             URL::forceRootUrl(config()->string('app.url'));
             URL::forceScheme('https');
         }
+
+        // SPA cookie sessions only: API tokens are not used, so Bearer headers are ignored
+        // (otherwise Sanctum would query the non-existent personal_access_tokens table).
+        Sanctum::getAccessTokenFromRequestUsing(fn (): ?string => null);
+
+        $this->configureRateLimiting();
+    }
+
+    /**
+     * Auth rate limits (M1 step 4): login 5/min per email+IP, register 3/min per IP,
+     * password reset 3/min per email+IP (link request and reset each), verification resend 1/min per email.
+     */
+    private function configureRateLimiting(): void
+    {
+        RateLimiter::for('login', fn (Request $request) => Limit::perMinute(5)
+            ->by('login|'.self::emailKey($request).'|'.$request->ip()));
+
+        RateLimiter::for('register', fn (Request $request) => Limit::perMinute(3)
+            ->by('register|'.$request->ip()));
+
+        RateLimiter::for('password-forgot', fn (Request $request) => Limit::perMinute(3)
+            ->by('password-forgot|'.self::emailKey($request).'|'.$request->ip()));
+
+        RateLimiter::for('password-reset', fn (Request $request) => Limit::perMinute(3)
+            ->by('password-reset|'.self::emailKey($request).'|'.$request->ip()));
+
+        RateLimiter::for('verification-resend', fn (Request $request) => Limit::perMinute(1)
+            ->by('verification-resend|'.self::emailKey($request)));
+    }
+
+    private static function emailKey(Request $request): string
+    {
+        $email = $request->input('email');
+
+        return is_string($email) ? Str::lower(trim($email)) : '';
     }
 }

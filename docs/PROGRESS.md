@@ -5,8 +5,8 @@
 ## Stare curentă
 
 - **Modul:** M1
-- **Pas:** 3 încheiat (următorul: pasul 4 — Autentificare backend)
-- **Ultimul commit:** vezi `git log` pe `m1/pas-3-deploy-confirmation`
+- **Pas:** 4 încheiat (următorul: pasul 5 — Shell-ul frontend și ecranele de auth)
+- **Ultimul commit:** vezi `git log` pe `m1/pas-4-auth-backend`
 
 ## Pași încheiați
 
@@ -15,6 +15,7 @@
 | 2026-11-28 | M1 · Pasul 1 | Scaffold Laravel 13 + React/TS, token-uri, comenzi standard, rutare SPA | `feat(m1): project scaffold` |
 | 2026-11-28 | M1 · Pasul 2 | Dockerfile multi-stage, entrypoint cu migrații, compose (app, Postgres, Mailpit), TrustProxies | `feat(m1): docker image and local environment` |
 | 2026-11-28 | M1 · Pasul 3 | render.yaml (Docker, Frankfurt, /up), instrucțiuni Neon + Render în README; deploy confirmat pe Render + Neon | `feat(m1): render blueprint and deploy guide` |
+| 2026-11-28 | M1 · Pasul 4 | Sanctum SPA: register, login, logout, me, verificare email, resetare parolă, throttling, emailuri în română | `feat(m1): authentication backend` |
 
 ## Decizii luate în timpul implementării
 
@@ -35,6 +36,8 @@
 - **2026-11-28 · M1/3:** `APP_KEY` cu `sync: false` (valoarea `generateValue` din Render nu e o cheie Laravel validă); se generează local cu `php artisan key:generate --show`.
 - **2026-11-28 · M1/3:** `DB_SSLMODE=require` ca nivel minim de TLS, pe lângă `sslmode=require` din `DB_URL`; timeout de conectare 10 s; `migrate` reîncearcă de 10 ori la pornire (Neon cold start).
 - **2026-11-28 · confirmări utilizator:** `APP_URL` rămâne în afara `render.yaml` (fallback pe `RENDER_EXTERNAL_URL`); conexiunea la Neon rămâne `sslmode=require`; versiunea minimă PHP e **8.4** (`composer.json` `php: ^8.4`, README); imaginile Docker `node:24-alpine`, `serversideup/php:8.6-fpm-nginx`, `postgres:17-alpine`, `axllent/mailpit` și pachetele rămase din scheletul Laravel (`fakerphp/faker`, `mockery/mockery`, `nunomaduro/collision`, `vite`, `@tailwindcss/vite`, `laravel-vite-plugin`) sunt aprobate.
+- **2026-11-28 · M1/4 (utilizator):** `users` are cheie primară ULID de acum (migrație nouă care reface tabelele de auth din schelet, goale în producție; refuză să ruleze dacă există utilizatori); fără login automat după înregistrare (linkul de verificare merge fără sesiune; retrimiterea e publică, pe email, cu răspuns neutru); linkuri `/login?verified=ok|expired|invalid` și `/reset-password/{token}?email=…`, valabile 60 min; fără câmp de confirmare a parolei.
+- **2026-11-28 · M1/4 (de confirmat):** `GET /auth/me` e rută protejată (neverificat → 403; starea vine din răspunsul la login, `email_verified`); `SANCTUM_STATEFUL_DOMAINS` gol → valorile implicite + host-ul din `APP_URL`; linkul de verificare limitat la 6/min; cererea de link și resetarea au limite separate de 3/min; tokenurile API Sanctum sunt dezactivate (doar sesiune SPA); parolele peste 72 de bytes sunt respinse (limita bcrypt); `render.yaml`: `MAIL_SCHEME=smtps` pe 465, `SESSION_ENCRYPT=true`; compose fixează `APP_NAME`, `APP_LOCALE`, `MAIL_FROM_NAME`.
 
 ## M1 · Pasul 1 — Scaffold · 2026-11-28
 - Branch: `m1/pas-1-scaffold` · commit `feat(m1): project scaffold`
@@ -88,6 +91,26 @@
 - Întrebări deschise / propuneri de modificare a docs:
   - confirmă omiterea `APP_URL` din `render.yaml` (fallback pe `RENDER_EXTERNAL_URL`); propun o notă în arhitectura.md §5;
   - vrei `sslmode=verify-full` în loc de `require`? (ar schimba arhitectura.md §5).
+
+## M1 · Pasul 4 — Autentificare (backend) · 2026-11-28
+- Branch: `m1/pas-4-auth-backend` · commit `feat(m1): authentication backend`
+- Făcut: `laravel/sanctum` (SPA cookie, `statefulApi`); migrație ULID pentru `users`/`sessions`/`password_reset_tokens` cu câmpurile și constrângerile din domeniu.md §3; endpoint-uri `/api/v1/auth`: `register`, `login`, `logout`, `me`, `email/verify/{id}/{hash}` (semnat, fără sesiune), `email/resend`, `password/forgot`, `password/reset`; Form Requests, `UserResource`, controllere subțiri; parolă min. 10 + `uncompromised()` + max. 72 bytes; limite login 5/min (email+IP), register 3/min (IP), forgot și reset 3/min (email+IP), resend 1/min (email); emailuri de verificare și resetare în română (`lang/ro/mail.php`, `lang/ro.json`); erori API uniforme în română (401/403/404/405/419/422/429/500); `Cache-Control: no-store` pe `/api/v1`; erorile SMTP se loghează fără adrese; HIBP înlocuit cu un fake în teste, rețeaua blocată în teste.
+- Teste: 64 Pest, 3 Vitest, toate trec
+- Criterii de acceptare: toate ✅
+  - teste feature pentru fiecare flux: `RegisterTest`, `SessionTest` (inclusiv login greșit), `MeTest`, `EmailVerificationTest` (inclusiv link expirat), `PasswordResetTest`, `ThrottlingTest`, `HardeningTest`;
+  - neverificat → 403 pe rutele protejate: `MeTest` „answers 403 to an unverified user on protected routes”;
+  - emailurile ajung în Mailpit: verificat manual prin `docker compose` (ambele emailuri, în română, de la „Rămas”; linkul real de verificare → `/login?verified=ok`).
+- Note din revizie: blocante rezolvate — `SANCTUM_STATEFUL_DOMAINS` lipsea din `.env.example`; un antet `Authorization: Bearer` producea 500 (tokenurile Sanctum dezactivate, test). Rezolvate și: login fără sesiune răspunde 419 înainte de verificarea parolei; parole > 72 bytes; 500 uniform pe `/api`; loguri SMTP fără adrese; limite separate pentru forgot/reset. Neblocante:
+  - înregistrarea dezvăluie dacă un email are deja cont (422, prin design; limitat la 3/min/IP); forgot și resend sunt neutre, dar un cont existent răspunde mai lent (email sincron);
+  - limitele sunt exact cele din modul; propunere: limite secundare doar pe IP (login ~30/min, resend ~10/min) contra password spraying;
+  - de verificat în producție: linkul de verificare și `request()->ip()` în spatele proxy-ului Render (smoke test după deploy);
+  - fallback-ul Sanctum include `localhost` și în producție (risc neglijabil);
+  - unicitatea emailului e case-sensitive în DB; normalizarea e în Form Requests;
+  - verificarea HIBP (`uncompromised`) e un apel extern sincron (k-anonymity, timeout 30 s), cerut de modul.
+- Întrebări deschise / propuneri de modificare a docs:
+  - confirmă deciziile marcate „de confirmat” de la M1/4;
+  - vrei limitele secundare pe IP (în afara specificației)?
+  - `docs/arhitectura.md`: Have I Been Pwned ca serviciu extern folosit la înregistrare și resetare.
 
 ## Întrebări deschise
 
