@@ -5,8 +5,8 @@
 ## Stare curentă
 
 - **Modul:** M1
-- **Pas:** 4 încheiat (următorul: pasul 5 — Shell-ul frontend și ecranele de auth)
-- **Ultimul commit:** vezi `git log` pe `m1/pas-4-auth-backend`
+- **Pas:** 5 încheiat (următorul: pasul 6 — Baza multi-tenant, setările și CI)
+- **Ultimul commit:** vezi `git log` pe `m1/pas-5-frontend-shell`
 
 ## Pași încheiați
 
@@ -16,6 +16,7 @@
 | 2026-11-28 | M1 · Pasul 2 | Dockerfile multi-stage, entrypoint cu migrații, compose (app, Postgres, Mailpit), TrustProxies | `feat(m1): docker image and local environment` |
 | 2026-11-28 | M1 · Pasul 3 | render.yaml (Docker, Frankfurt, /up), instrucțiuni Neon + Render în README; deploy confirmat pe Render + Neon | `feat(m1): render blueprint and deploy guide` |
 | 2026-11-28 | M1 · Pasul 4 | Sanctum SPA: register, login, logout, me, verificare email, resetare parolă, throttling, emailuri în română | `feat(m1): authentication backend` |
+| 2026-11-28 | M1 · Pasul 5 | Router, TanStack Query, client API (CSRF/401/419), ecranele A1–A4, layout mobil + desktop, S1, „În curând” | `feat(m1): frontend shell and auth screens` |
 
 ## Decizii luate în timpul implementării
 
@@ -38,6 +39,8 @@
 - **2026-11-28 · confirmări utilizator:** `APP_URL` rămâne în afara `render.yaml` (fallback pe `RENDER_EXTERNAL_URL`); conexiunea la Neon rămâne `sslmode=require`; versiunea minimă PHP e **8.4** (`composer.json` `php: ^8.4`, README); imaginile Docker `node:24-alpine`, `serversideup/php:8.6-fpm-nginx`, `postgres:17-alpine`, `axllent/mailpit` și pachetele rămase din scheletul Laravel (`fakerphp/faker`, `mockery/mockery`, `nunomaduro/collision`, `vite`, `@tailwindcss/vite`, `laravel-vite-plugin`) sunt aprobate.
 - **2026-11-28 · M1/4 (utilizator):** `users` are cheie primară ULID de acum (migrație nouă care reface tabelele de auth din schelet, goale în producție; refuză să ruleze dacă există utilizatori); fără login automat după înregistrare (linkul de verificare merge fără sesiune; retrimiterea e publică, pe email, cu răspuns neutru); linkuri `/login?verified=ok|expired|invalid` și `/reset-password/{token}?email=…`, valabile 60 min; fără câmp de confirmare a parolei.
 - **2026-11-28 · M1/4 (confirmat de utilizator):** `GET /auth/me` e rută protejată (neverificat → 403; starea vine din răspunsul la login, `email_verified`); `SANCTUM_STATEFUL_DOMAINS` gol → valorile implicite + host-ul din `APP_URL`; linkul de verificare limitat la 6/min; cererea de link și resetarea au limite separate de 3/min; tokenurile API Sanctum sunt dezactivate (doar sesiune SPA); parolele peste 72 de bytes sunt respinse (limita bcrypt); `render.yaml`: `MAIL_SCHEME=smtps` pe 465, `SESSION_ENCRYPT=true`; compose fixează `APP_NAME`, `APP_LOCALE`, `MAIL_FROM_NAME`.
+- **2026-11-28 · M1/5 (utilizator):** A4 fără câmp „Confirmă parola” (abatere de la mockup); bifa Termeni + Politica de confidențialitate obligatorie pe A2, validată și pe server (`terms` accepted, nu se salvează), linkurile duc la „În curând” până la paginile legale; indicatorul de parolă arată doar lungimea (fără „Bună/Slabă”); S1 cu toate intrările din mockup, toate spre „În curând”.
+- **2026-11-28 · M1/5 (implementare):** căile SPA în engleză (`/login`, `/register`, `/verify-email`, `/forgot-password`, `/reset-password/:token`, `/more`, `/legal/terms`, `/legal/privacy`); „Am greșit adresa” → `/register`; pe desktop blocul utilizatorului deschide S1; tema urmează sistemul; ecranele de auth pe desktop sunt o coloană centrată (mockup-ul are doar varianta de telefon); exporturile din mockup sunt pe planșe, nu per ID.
 
 ## M1 · Pasul 1 — Scaffold · 2026-11-28
 - Branch: `m1/pas-1-scaffold` · commit `feat(m1): project scaffold`
@@ -110,6 +113,28 @@
 - Întrebări deschise / propuneri de modificare a docs:
   - răspuns utilizator (2026-11-28): deciziile de la M1/4 sunt confirmate; înregistrarea rămâne cu mesajul „Există deja un cont cu acest email”; fără limite secundare pe IP;
   - `docs/arhitectura.md`: de adăugat Have I Been Pwned ca serviciu extern folosit la înregistrare și resetare (aprobat de utilizator).
+
+## M1 · Pasul 5 — Shell-ul frontend și ecranele de auth · 2026-11-28
+- Branch: `m1/pas-5-frontend-shell` · commit `feat(m1): frontend shell and auth screens` (plus `docs(design): add mockup exports`)
+- Făcut: `react-router` + TanStack Query; clientul API `resources/js/lib/api.ts` (`/sanctum/csrf-cookie` înainte de prima cerere care modifică date; 419 → reîmprospătare CSRF și o singură reîncercare; 401 → golește cache-ul și duce la `/login`); gărzi pentru rute (vizitator / neverificat / verificat); ecranele A1–A4; layout protejat cu bara de jos (mobil, 68 px, 5 destinații) și sidebar 248 px (desktop, ca D1); S1; pagina „În curând”; componentele shadcn button/input/label/checkbox ajustate la token-uri; `strings/ro.ts`; tema după sistem; `Referrer-Policy: no-referrer` pe pagina SPA; backend: `terms` obligatoriu la înregistrare.
+- Teste: 65 Pest, 29 Vitest, toate trec
+- Criterii de acceptare: toate ✅
+  - fluxul complet cont nou → email → verificare → login → layout protejat → logout: rulat prin UI în Chrome headless (CDP) pe aplicația din compose, cu linkurile reale din Mailpit; plus resetarea parolei și login cu parola nouă;
+  - erorile de validare de la server apar sub câmpuri, în română: `forms.test.tsx` și în browser („Există deja un cont cu acest email.” sub Email);
+  - ecranele ca în mockup la 390 și 1440 px: capturi comparate cu planșele A, S, D1 (mod luminos și întunecat).
+- Note din revizie (neblocante):
+  - un utilizator logat dar neverificat care reîncarcă A3 pierde emailul (`/auth/me` răspunde 403 fără date): butonul „Retrimite” dispare, iar A3 nu are ieșire din cont (nici mockup-ul);
+  - emailul circulă în query string (`?email=`) spre A3 și A1 (rămâne în istoricul browserului);
+  - mărimile tipografice sunt valori arbitrare Tailwind care respectă tokens.md, dar nu sunt mapate ca token-uri `--text-*`;
+  - lipsesc teste pentru gărzi, pentru handlerul global de 401 și pentru logout (A1, A2, A4 și clientul API sunt acoperite);
+  - bundle-ul JS e un singur fișier de peste 500 kB (fără code splitting);
+  - token-urile dark lipsă (`income-subtle`, `warning-subtle*`, `badge-*`) afectează mesajele în modul întunecat;
+  - CLI-ul shadcn a instalat greșit pachetul npm `cn` (alias nerezolvat); a fost eliminat, componentele folosesc `@/lib/utils`.
+- Întrebări deschise / propuneri de modificare a docs:
+  - A3 pentru utilizatorul neverificat după reîncărcare: păstrez emailul în sesiune (sessionStorage) și/sau adaug „Ieși din cont” (abatere de la mockup)?
+  - `docs/design/mockup.md`: exporturile sunt pe planșe; propun actualizarea indexului de nume;
+  - `docs/design/tokens.md`: scara tipografică ca token-uri și valorile dark lipsă;
+  - planșa Im (importul de extrase bancare) din `docs/design/screens/` e încă necomisă: hook-ul de siguranță o blochează, o comite utilizatorul.
 
 ## Întrebări deschise
 

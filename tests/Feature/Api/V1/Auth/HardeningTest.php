@@ -27,13 +27,13 @@ it('refuses a login without a session the same way for right and wrong passwords
 
 it('rejects passwords longer than bcrypt can hash (72 bytes)', function () {
     $this->postJson('/api/v1/auth/register', [
-        'name' => 'Ana', 'email' => 'ana@example.test', 'password' => str_repeat('ă', 37), // 74 bytes
+        'name' => 'Ana', 'email' => 'ana@example.test', 'password' => str_repeat('ă', 37), 'terms' => true, // 74 bytes
     ])
         ->assertUnprocessable()
         ->assertJsonPath('errors.password.0', 'Parola este prea lungă (maximum 72 de caractere fără diacritice).');
 
     $this->postJson('/api/v1/auth/register', [
-        'name' => 'Ana', 'email' => 'ana@example.test', 'password' => str_repeat('a', 72),
+        'name' => 'Ana', 'email' => 'ana@example.test', 'password' => str_repeat('a', 72), 'terms' => true,
     ])->assertCreated();
 });
 

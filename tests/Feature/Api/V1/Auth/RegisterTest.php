@@ -14,6 +14,7 @@ function registerPayload(array $overrides = []): array
         'name' => 'Ana Popescu',
         'email' => 'ana@example.test',
         'password' => 'o-parola-lunga',
+        'terms' => true,
     ], $overrides);
 }
 
@@ -72,10 +73,25 @@ it('rejects an email that is already registered, case-insensitively', function (
 it('requires name, email and password, with Romanian messages', function () {
     $this->postJson('/api/v1/auth/register', [])
         ->assertUnprocessable()
-        ->assertJsonPath('message', 'Câmpul nume este obligatoriu. (și încă 2 erori)')
+        ->assertJsonPath('message', 'Câmpul nume este obligatoriu. (și încă 3 erori)')
         ->assertJsonPath('errors.name.0', 'Câmpul nume este obligatoriu.')
         ->assertJsonPath('errors.email.0', 'Câmpul email este obligatoriu.')
         ->assertJsonPath('errors.password.0', 'Câmpul parolă este obligatoriu.');
+});
+
+it('requires accepting the Terms and the Privacy policy', function () {
+    foreach ([[], ['terms' => false]] as $override) {
+        $payload = registerPayload($override);
+        if ($override === []) {
+            unset($payload['terms']);
+        }
+
+        $this->postJson('/api/v1/auth/register', $payload)
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.terms.0', 'Trebuie să accepți Termenii și Politica de confidențialitate.');
+    }
+
+    expect(User::query()->count())->toBe(0);
 });
 
 it('rejects an invalid email address', function () {

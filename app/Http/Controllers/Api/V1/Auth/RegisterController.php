@@ -16,8 +16,9 @@ class RegisterController extends Controller
 {
     public function __invoke(RegisterRequest $request): JsonResponse
     {
+        // `terms` is validated but not stored (M1 step 5 decision).
         /** @var array{name: string, email: string, password: string} $data */
-        $data = $request->validated();
+        $data = $request->safe()->only(['name', 'email', 'password']);
 
         $user = User::create($data);
 

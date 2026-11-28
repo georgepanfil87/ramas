@@ -46,6 +46,9 @@ return [
         'email' => [
             'unique' => 'Există deja un cont cu acest email.',
         ],
+        'terms' => [
+            'accepted' => 'Trebuie să accepți Termenii și Politica de confidențialitate.',
+        ],
     ],
 
     'attributes' => [
