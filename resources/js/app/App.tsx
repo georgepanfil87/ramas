@@ -1,15 +1,42 @@
-import { ro } from '@/strings/ro';
-import { Logo } from './Logo';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
+import { RouterProvider } from 'react-router';
+import { meQueryKey, type Session } from '@/features/auth/queries';
+import { ApiError, setUnauthorizedHandler } from '@/lib/api';
+import { followSystemTheme } from '@/lib/theme';
+import { createAppRouter } from './router';
 
-// Placeholder shell for M1 step 1; the router and layout arrive in step 5.
+export function createAppQueryClient() {
+    return new QueryClient({
+        defaultOptions: {
+            queries: {
+                // 4xx answers are final; retry only network and server errors, once.
+                retry: (failureCount, error) => !(error instanceof ApiError && error.status < 500) && failureCount < 1,
+                refetchOnWindowFocus: false,
+            },
+        },
+    });
+}
+
 export function App() {
+    const [queryClient] = useState(createAppQueryClient);
+    const [router] = useState(createAppRouter);
+
+    useEffect(() => followSystemTheme(), []);
+
+    useEffect(() => {
+        // Any 401 from the API means the session is gone: forget cached data and go to the login screen.
+        setUnauthorizedHandler(() => {
+            queryClient.clear();
+            queryClient.setQueryData<Session>(meQueryKey, { status: 'guest' });
+            void router.navigate('/login', { replace: true });
+        });
+        return () => setUnauthorizedHandler(null);
+    }, [queryClient, router]);
+
     return (
-        <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-6 px-5 py-12">
-            <Logo />
-            <h1 className="text-2xl leading-[30px] font-semibold tracking-[-0.01em]">{ro.app.tagline}</h1>
-            <div className="rounded-lg border bg-card p-4">
-                <p className="text-[13px] leading-[18px] text-muted-foreground">{ro.scaffold.status}</p>
-            </div>
-        </main>
+        <QueryClientProvider client={queryClient}>
+            <RouterProvider router={router} />
+        </QueryClientProvider>
     );
 }

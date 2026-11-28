@@ -34,18 +34,18 @@ it('allows 5 login attempts per minute for the same email and IP', function () {
 it('allows 3 registrations per minute per IP', function () {
     foreach (range(1, 3) as $i) {
         $this->postJson('/api/v1/auth/register', [
-            'name' => "Utilizator {$i}", 'email' => "u{$i}@example.test", 'password' => 'o-parola-lunga',
+            'name' => "Utilizator {$i}", 'email' => "u{$i}@example.test", 'password' => 'o-parola-lunga', 'terms' => true,
         ])->assertCreated();
     }
 
     $this->postJson('/api/v1/auth/register', [
-        'name' => 'Utilizator 4', 'email' => 'u4@example.test', 'password' => 'o-parola-lunga',
+        'name' => 'Utilizator 4', 'email' => 'u4@example.test', 'password' => 'o-parola-lunga', 'terms' => true,
     ])->assertTooManyRequests();
 
     // A different IP is not affected.
     $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.2'])
         ->postJson('/api/v1/auth/register', [
-            'name' => 'Utilizator 5', 'email' => 'u5@example.test', 'password' => 'o-parola-lunga',
+            'name' => 'Utilizator 5', 'email' => 'u5@example.test', 'password' => 'o-parola-lunga', 'terms' => true,
         ])->assertCreated();
 });
 

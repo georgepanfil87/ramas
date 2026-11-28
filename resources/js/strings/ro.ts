@@ -1,10 +1,134 @@
-// Central UI strings (Romanian, with diacritics). All user-facing text lives here.
+// Central UI strings (Romanian, with diacritics: ș and ț with comma). All user-facing text lives here.
 export const ro = {
     app: {
         name: 'Rămas',
-        tagline: 'Cât îți rămâne până la următorul salariu.',
     },
-    scaffold: {
-        status: 'Aplicația pornește. Ecranele vin în pașii următori.',
+
+    common: {
+        back: 'Înapoi',
+        backToLogin: 'Înapoi la autentificare',
+        retry: 'Încearcă din nou',
+        loading: 'Se încarcă…',
+        showPassword: 'Arată parola',
+        hidePassword: 'Ascunde parola',
+        genericError: 'A apărut o eroare. Încearcă din nou.',
+        networkError: 'Nu ne-am putut conecta. Verifică internetul și încearcă din nou.',
+    },
+
+    fields: {
+        name: 'Nume',
+        email: 'Email',
+        password: 'Parolă',
+        newPassword: 'Parolă nouă',
+    },
+
+    validation: {
+        required: 'Câmpul este obligatoriu.',
+        email: 'Scrie o adresă de email validă.',
+        passwordMin: 'Parola trebuie să aibă cel puțin 10 caractere.',
+        passwordTooLong: 'Parola este prea lungă.',
+        nameTooLong: 'Numele poate avea cel mult 255 de caractere.',
+        terms: 'Trebuie să accepți Termenii și Politica de confidențialitate.',
+    },
+
+    passwordMeter: {
+        met: 'minim 10 caractere ✓',
+        // "încă 3 caractere până la minimum 10"
+        remaining: (count: number) =>
+            count === 1 ? 'încă 1 caracter până la minimum 10' : `încă ${count} caractere până la minimum 10`,
+    },
+
+    auth: {
+        login: {
+            tagline: 'Știi exact cât îți rămâne după salariu.',
+            subtitle: 'Chirie, rate, abonamente și economii scăzute din prima zi a ciclului.',
+            forgot: 'Ai uitat parola?',
+            submit: 'Intră în cont',
+            noAccount: 'Nu ai cont?',
+            createOne: 'Creează unul',
+            verified: {
+                ok: 'Emailul a fost confirmat. Te poți autentifica.',
+                expired: 'Linkul de confirmare a expirat. Autentifică-te și îți trimitem altul.',
+                invalid: 'Linkul de confirmare nu este valid. Autentifică-te și îți trimitem altul.',
+            },
+            passwordReset: 'Parola a fost schimbată. Te poți autentifica cu parola nouă.',
+        },
+        register: {
+            title: 'Creează-ți contul',
+            subtitle: 'Durează un minut. Datele tale sunt găzduite în UE.',
+            termsPrefix: 'Sunt de acord cu ',
+            terms: 'Termenii',
+            termsJoin: ' și ',
+            privacy: 'Politica de confidențialitate',
+            termsSuffix: '.',
+            submit: 'Creează contul',
+        },
+        verify: {
+            title: 'Verifică-ți emailul',
+            sentTo: 'Ți-am trimis un link de confirmare la',
+            sentToUnknown: 'Ți-am trimis un link de confirmare pe email.',
+            spam: 'Nu-l găsești? Uită-te și în Spam.',
+            resend: 'Retrimite emailul',
+            // "Retrimite emailul în 0:42"
+            resendIn: (time: string) => `Retrimite emailul în ${time}`,
+            resent: 'Ți-am trimis un link nou.',
+            wrongAddress: 'Am greșit adresa',
+        },
+        forgot: {
+            title: 'Ai uitat parola?',
+            subtitle: 'Scrie emailul contului și îți trimitem un link pentru o parolă nouă.',
+            submit: 'Trimite linkul',
+            sent: 'Dacă există un cont cu acest email, ți-am trimis un link pentru resetarea parolei.',
+        },
+        reset: {
+            title: 'Setează o parolă nouă',
+            forAccount: (email: string) => `Pentru contul ${email}`,
+            submit: 'Salvează parola',
+            invalidLink: 'Linkul de resetare nu este complet. Cere unul nou.',
+            requestNew: 'Cere un link nou',
+        },
+    },
+
+    nav: {
+        main: 'Navigare principală',
+        home: 'Acasă',
+        transactions: 'Tranzacții',
+        add: 'Adaugă',
+        addLong: '+ Adaugă',
+        inbox: 'De confirmat',
+        more: 'Mai mult',
+        debts: 'Datorii',
+        forecast: 'Prognoză',
+        reports: 'Rapoarte',
+        import: 'Import',
+        recurring: 'Recurențe',
+        account: 'Contul tău',
+    },
+
+    more: {
+        title: 'Mai mult',
+        recurring: 'Recurențe',
+        debts: 'Datorii',
+        forecast: 'Prognoză',
+        reports: 'Rapoarte',
+        import: 'Import extras',
+        accounts: 'Conturi',
+        categories: 'Categorii',
+        rules: 'Reguli de categorizare',
+        settings: 'Setări',
+        privacy: 'Date și confidențialitate',
+        logout: 'Deconectare',
+        logoutFailed: 'Nu te-am putut deconecta. Încearcă din nou.',
+    },
+
+    legal: {
+        terms: 'Termeni și condiții',
+        privacy: 'Politica de confidențialitate',
+    },
+
+    comingSoon: {
+        title: 'În curând',
+        body: 'Lucrăm la această secțiune. O vei găsi aici într-o versiune următoare.',
+        back: 'Înapoi',
     },
 } as const;
