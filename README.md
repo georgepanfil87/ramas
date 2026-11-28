@@ -6,7 +6,7 @@ Documentația proiectului: [`docs/README.md`](docs/README.md). Regulile de lucru
 ## Cerințe
 
 - Docker (cu Compose v2)
-- Pentru lucrul zilnic, pe host: PHP 8.3+ (cu `pdo_pgsql`, `mbstring`), Composer 2, Node 24+ și npm
+- Pentru lucrul zilnic, pe host: PHP 8.4+ (cu `pdo_pgsql`, `mbstring`), Composer 2, Node 24+ și npm
 
 ## Prima pornire
 
