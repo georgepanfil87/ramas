@@ -13,10 +13,10 @@ php artisan config:cache --no-interaction
 php artisan route:cache --no-interaction
 php artisan view:cache --no-interaction
 
-# The database may be waking up (Neon sleep, compose start-up): retry a few times.
+# The database may be waking up (Neon cold start, compose start-up): retry for up to ~2 minutes.
 attempt=1
 until php artisan migrate --force --no-interaction; do
-    if [ "$attempt" -ge 5 ]; then
+    if [ "$attempt" -ge 10 ]; then
         echo "ramas: migrate failed after ${attempt} attempts" >&2
         exit 1
     fi

@@ -97,6 +97,8 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => env('DB_SSLMODE', 'prefer'),
+            // Neon can be asleep: fail fast instead of hanging (docs/arhitectura.md §2).
+            'options' => extension_loaded('pdo_pgsql') ? [PDO::ATTR_TIMEOUT => 10] : [],
         ],
 
         'sqlsrv' => [
