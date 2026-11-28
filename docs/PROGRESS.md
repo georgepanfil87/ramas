@@ -34,6 +34,7 @@
 - **2026-11-28 · M1/3:** `APP_URL` nu e în `render.yaml`: dacă lipsește, aplicația folosește `RENDER_EXTERNAL_URL` (injectat de Render); se setează manual doar pentru un domeniu propriu. **De confirmat de utilizator** (arhitectura.md §5 îl listează).
 - **2026-11-28 · M1/3:** `APP_KEY` cu `sync: false` (valoarea `generateValue` din Render nu e o cheie Laravel validă); se generează local cu `php artisan key:generate --show`.
 - **2026-11-28 · M1/3:** `DB_SSLMODE=require` ca nivel minim de TLS, pe lângă `sslmode=require` din `DB_URL`; timeout de conectare 10 s; `migrate` reîncearcă de 10 ori la pornire (Neon cold start).
+- **2026-11-28 · confirmări utilizator:** `APP_URL` rămâne în afara `render.yaml` (fallback pe `RENDER_EXTERNAL_URL`); conexiunea la Neon rămâne `sslmode=require`; versiunea minimă PHP e **8.4** (`composer.json` `php: ^8.4`, README); imaginile Docker `node:24-alpine`, `serversideup/php:8.6-fpm-nginx`, `postgres:17-alpine`, `axllent/mailpit` și pachetele rămase din scheletul Laravel (`fakerphp/faker`, `mockery/mockery`, `nunomaduro/collision`, `vite`, `@tailwindcss/vite`, `laravel-vite-plugin`) sunt aprobate.
 
 ## M1 · Pasul 1 — Scaffold · 2026-11-28
 - Branch: `m1/pas-1-scaffold` · commit `feat(m1): project scaffold`
@@ -90,4 +91,8 @@
 
 ## Întrebări deschise
 
-- Confirmă pachetele implicite ale scheletului Laravel care au rămas (vezi M1/1, note din revizie).
+- Niciuna. Propuneri de modificare a docs (le aplică utilizatorul):
+  - `docs/arhitectura.md` §1: „PHP 8.4+” în loc de „PHP 8.3+”;
+  - `docs/arhitectura.md` §3: uneltele de build aprobate la M1/1, pachetele implicite ale scheletului și imaginile Docker de mai sus;
+  - `docs/arhitectura.md` §5: notă că `APP_URL` poate lipsi pe Render (fallback pe `RENDER_EXTERNAL_URL`);
+  - `docs/design/tokens.md`: valorile dark aprobate la M1/1 și cele încă nedefinite (`income-subtle`, `warning-subtle*`, `primary-hover`, `badge-*`, `outline-border`).
