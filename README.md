@@ -5,31 +5,48 @@ Documentația proiectului: [`docs/README.md`](docs/README.md). Regulile de lucru
 
 ## Cerințe
 
-- PHP 8.3+ cu extensiile `pdo_pgsql`, `mbstring`, `intl`
-- Composer 2
-- Node 24+ și npm
-- PostgreSQL 16+ (din M1 pasul 2 vine prin `docker compose up`)
+- Docker (cu Compose v2)
+- Pentru lucrul zilnic, pe host: PHP 8.3+ (cu `pdo_pgsql`, `mbstring`), Composer 2, Node 24+ și npm
 
-## Rulare locală
+## Prima pornire
 
 ```bash
+cp .env.example .env
 composer install
 npm ci
-cp .env.example .env
 php artisan key:generate
-php artisan migrate
 ```
 
-În două terminale:
+## Mediul local cu Docker
+
+`docker compose up` pornește trei servicii:
+
+| Serviciu | Ce e | Adresă |
+|---|---|---|
+| `app` | imaginea de producție (același `Dockerfile` ca pe Render): build Vite, cache-uri Laravel, migrații rulate automat la pornire | http://localhost:8000 |
+| `postgres` | PostgreSQL 17; bazele `ramas` (aplicația) și `ramas_test` (Pest) | `localhost:5432`, utilizator `ramas` / `ramas` |
+| `mailpit` | captează emailurile trimise | http://localhost:8025 (SMTP pe `1025`) |
+
+`app` citește `APP_KEY` și restul valorilor din `.env`; conexiunea la baza de date și la Mailpit e fixată în `docker-compose.yml`.
+După modificări de cod, imaginea se reconstruiește cu `docker compose up --build`.
+
+## Lucru zilnic (hot reload)
 
 ```bash
-php artisan serve   # http://localhost:8000
+docker compose up -d postgres mailpit
+php artisan migrate
+php artisan serve   # http://localhost:8000 (oprește întâi serviciul app, care folosește același port)
 npm run dev         # Vite, cu hot reload
 ```
 
-> Până la M1 pasul 2 (Docker), poți folosi local SQLite: în `.env` pui `DB_CONNECTION=sqlite`,
-> ștergi celelalte `DB_*`, creezi `database/database.sqlite` și rulezi `php artisan migrate`.
-> E doar o soluție temporară pentru `php artisan serve`; testele (`composer test`) rulează mereu pe Postgres.
+Cu `.env` din `.env.example`, aplicația de pe host folosește Postgres-ul și Mailpit-ul din compose.
+
+## Imaginea de producție
+
+- stage `assets` (Node): `npm ci` + `npm run build`; Node și `node_modules` nu ajung în imaginea finală;
+- stage `production` (`serversideup/php`, PHP-FPM + Nginx): `composer install --no-dev --optimize-autoloader`;
+- la pornire (`docker/entrypoint.d/60-ramas-laravel.sh`): `config:cache`, `route:cache`, `view:cache`, `migrate --force` (cu reîncercări);
+- ascultă pe `$PORT` (implicit `8080`); logurile merg pe `stderr`; health check pe `/up`.
 
 ## Comenzi standard
 
