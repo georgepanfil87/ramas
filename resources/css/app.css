@@ -1,0 +1,142 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+
+@source '../views/**/*.blade.php';
+@source '../js/**/*.{ts,tsx}';
+
+@custom-variant dark (&:is(.dark *));
+
+/* Inter, self-hosted (SIL OFL 1.1, see public/fonts/inter/LICENSE.txt). One variable file covers 400–700. */
+@font-face {
+    font-family: 'Inter';
+    font-style: normal;
+    font-weight: 100 900;
+    font-display: swap;
+    src: url('/fonts/inter/InterVariable.woff2') format('woff2');
+}
+
+/* Design tokens: docs/design/tokens.md. Dark values marked "proposed" were not defined in the mockup (approved M1 step 1). */
+:root {
+    --radius: 12px;
+
+    --background: #f7f5f0;
+    --foreground: #1f1d1a;
+    --muted: #efebe3;
+    --muted-foreground: #6b665d;
+    --card: #ffffff;
+    --card-foreground: #1f1d1a;
+    --popover: #ffffff;
+    --popover-foreground: #1f1d1a;
+    --border: #ece7dc;
+    --input: #ddd7cb;
+    --primary: #2f5d8a;
+    --primary-foreground: #ffffff;
+    --primary-hover: #234868;
+    --secondary: #efebe3;
+    --secondary-foreground: #1f1d1a;
+    --accent: #efebe3;
+    --accent-foreground: #1f1d1a;
+    --ring: #2f5d8a;
+
+    --income: #1e7a4c;
+    --income-subtle: #e3f1e9;
+    --expense: #2b2925;
+    --planned: #6b665d;
+    --planned-border: #c9c2b4;
+    --warning: #9a5b00;
+    --warning-subtle: #fff1db;
+    --warning-subtle-foreground: #7a4800;
+    --danger: #b42318;
+    --destructive: #b42318;
+
+    --badge-neutral: #eeeae2;
+    --badge-neutral-foreground: #4a463f;
+    --badge-auto: #e6eef6;
+    --badge-auto-foreground: #2f5d8a;
+    --outline-border: #c9d6e4;
+}
+
+.dark {
+    --background: #141311;
+    --foreground: #ece8e0;
+    --muted: #2a2723; /* proposed */
+    --muted-foreground: #a39d92; /* proposed */
+    --card: #1e1c19;
+    --card-foreground: #ece8e0;
+    --popover: #1e1c19;
+    --popover-foreground: #ece8e0;
+    --border: #2c2925;
+    --input: #3a3631; /* proposed */
+    --primary: #8fb4db;
+    --primary-foreground: #141311; /* proposed */
+    --secondary: #2a2723;
+    --secondary-foreground: #ece8e0;
+    --accent: #2a2723;
+    --accent-foreground: #ece8e0;
+    --ring: #8fb4db;
+
+    --income: #5cc28c;
+    --expense: #d9d4ca;
+    --planned: #a39d92; /* proposed */
+    --planned-border: #4a453e; /* proposed */
+    --warning: #f0b357;
+    --danger: #f07a6e;
+    --destructive: #f07a6e;
+}
+
+@theme inline {
+    --font-sans: 'Inter', system-ui, sans-serif;
+
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-card: var(--card);
+    --color-card-foreground: var(--card-foreground);
+    --color-popover: var(--popover);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-border: var(--border);
+    --color-input: var(--input);
+    --color-primary: var(--primary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-primary-hover: var(--primary-hover);
+    --color-secondary: var(--secondary);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-accent: var(--accent);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-ring: var(--ring);
+    --color-income: var(--income);
+    --color-income-subtle: var(--income-subtle);
+    --color-expense: var(--expense);
+    --color-planned: var(--planned);
+    --color-planned-border: var(--planned-border);
+    --color-warning: var(--warning);
+    --color-warning-subtle: var(--warning-subtle);
+    --color-warning-subtle-foreground: var(--warning-subtle-foreground);
+    --color-danger: var(--danger);
+    --color-destructive: var(--destructive);
+    --color-badge-neutral: var(--badge-neutral);
+    --color-badge-neutral-foreground: var(--badge-neutral-foreground);
+    --color-badge-auto: var(--badge-auto);
+    --color-badge-auto-foreground: var(--badge-auto-foreground);
+    --color-outline-border: var(--outline-border);
+
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --radius-xl: 24px;
+}
+
+@layer base {
+    * {
+        @apply border-border outline-ring/50;
+    }
+    html {
+        -webkit-text-size-adjust: 100%;
+    }
+    body {
+        @apply bg-background text-foreground font-sans antialiased;
+        font-size: 16px;
+        line-height: 24px;
+    }
+}
