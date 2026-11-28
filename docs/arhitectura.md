@@ -6,7 +6,7 @@
 |---|---|
 | Utilizatori | Aplicație **publică**, conturi separate. Fiecare utilizator își vede doar propriile date. |
 | Frontend | **React + Vite + TypeScript**, în `resources/js` al proiectului Laravel (prin `laravel-vite-plugin`). |
-| Backend | **Laravel** (ultima versiune stabilă), **PHP 8.3+**, API REST JSON sub `/api/v1`. |
+| Backend | **Laravel** (ultima versiune stabilă), **PHP 8.4+**, API REST JSON sub `/api/v1`. |
 | Arhitectură | **Un singur serviciu Docker** pe Render: Laravel servește API-ul și SPA-ul React (rută catch-all spre un view Blade care montează React). Același domeniu, deci fără CORS. |
 | Autentificare | **Laravel Sanctum, SPA cookie-based** (sesiune + CSRF), plus verificare email și resetare parolă. |
 | Bază de date | **PostgreSQL pe Neon (plan gratuit)**, regiune UE (Frankfurt), conexiune SSL. |
@@ -38,11 +38,15 @@ Render, planul gratuit (sau Starter):
 
 Orice librărie în afara acestei liste necesită aprobare.
 
-**Backend:** `laravel/framework`, `laravel/sanctum`, `brick/money`, `pestphp/pest`, `laravel/pint`, `larastan/larastan`.
+**Backend:** `laravel/framework`, `laravel/sanctum`, `brick/money`, `pestphp/pest`, `pestphp/pest-plugin-laravel`, `laravel/pint`, `larastan/larastan`. Din scheletul Laravel, doar pentru dezvoltare și teste: `fakerphp/faker`, `mockery/mockery`, `nunomaduro/collision`.
 
 **Frontend:** `react`, `react-dom`, `react-router`, `@tanstack/react-query`, `react-hook-form`, `zod`, `@hookform/resolvers`, `tailwindcss`, shadcn/ui (cu dependențele lui Radix), `lucide-react`, `recharts`, `date-fns`, `vite-plugin-pwa` (din M6), `vitest`, `@testing-library/react`, `eslint`, `prettier`, `@playwright/test` (din M6).
 
-**Infrastructură:** imagine PHP de producție cu PHP-FPM + Nginx (ex. `serversideup/php`), Node doar în stage-ul de build.
+**Unelte frontend (build, tipuri, lint, teste):** `vite`, `laravel-vite-plugin`, `@vitejs/plugin-react`, `@tailwindcss/vite`, `typescript`, `@types/react`, `@types/react-dom`, `@eslint/js`, `typescript-eslint`, `eslint-plugin-react-hooks`, `jsdom`. Dependențele shadcn/ui: `radix-ui`, `class-variance-authority`, `clsx`, `tailwind-merge`, `tw-animate-css`.
+
+**Infrastructură:** imagine PHP de producție cu PHP-FPM + Nginx (`serversideup/php:8.6-fpm-nginx`), Node doar în stage-ul de build (`node:24-alpine`). Doar local, în `docker-compose.yml`: `postgres:17-alpine`, `axllent/mailpit`.
+
+**Servicii externe:** BNR (cursuri, din M2), furnizorul AI pentru bonuri (din M5), SMTP, Have I Been Pwned (`Password::uncompromised()` la înregistrare și la resetarea parolei; se trimit doar primele 5 caractere ale hash-ului SHA-1, k-anonymity).
 
 ## 4. Structura repo-ului
 
@@ -75,7 +79,7 @@ Orice librărie în afara acestei liste necesită aprobare.
 
 | Variabilă | Valoare / notă |
 |---|---|
-| `APP_ENV`, `APP_KEY`, `APP_URL` | `APP_URL` e `https://...` |
+| `APP_ENV`, `APP_KEY`, `APP_URL` | `APP_URL` e `https://...`; pe Render poate lipsi: aplicația folosește `RENDER_EXTERNAL_URL`. Se setează doar pentru un domeniu propriu. |
 | `DB_URL` | Neon pooled, `?sslmode=require` |
 | `SESSION_DRIVER` | `database` |
 | `SESSION_SECURE_COOKIE` | `true` |
