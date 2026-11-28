@@ -6,7 +6,8 @@ import { Button } from '@/components/ui/button';
 import { ApiError, NetworkError } from '@/lib/api';
 import { ro } from '@/strings/ro';
 import { AuthScreen } from './AuthScreen';
-import { useResendVerification } from './queries';
+import { readPendingEmail } from './pendingEmail';
+import { useLogout, useResendVerification, useSession } from './queries';
 
 /** The server allows one resend per minute; the email was just sent when this screen opens. */
 export const RESEND_COOLDOWN_SECONDS = 60;
@@ -17,11 +18,16 @@ export function formatCountdown(seconds: number): string {
     return `${m}:${String(s).padStart(2, '0')}`;
 }
 
-/** A3 Verifică-ți emailul. The email comes from ?email= (set by A2 or by A1 for unverified accounts). */
+/**
+ * A3 Verifică-ți emailul. The email comes from ?email= (set by A2, or by A1 for unverified accounts),
+ * or from the tab session after a reload. A logged-in, unverified user can also log out here.
+ */
 export function VerifyEmailPage() {
     const [params] = useSearchParams();
     const navigate = useNavigate();
-    const email = params.get('email');
+    const [email] = useState(() => params.get('email') ?? readPendingEmail());
+    const session = useSession();
+    const logout = useLogout();
     const resend = useResendVerification();
     const [secondsLeft, setSecondsLeft] = useState(RESEND_COOLDOWN_SECONDS);
     const [message, setMessage] = useState<{ tone: 'success' | 'danger'; text: string } | null>(null);
@@ -76,6 +82,21 @@ export function VerifyEmailPage() {
                     >
                         {ro.auth.verify.wrongAddress}
                     </Button>
+                    {session.data?.status === 'unverified' ? (
+                        <Button
+                            type="button"
+                            variant="link"
+                            className="self-center text-muted-foreground"
+                            disabled={logout.isPending}
+                            onClick={() =>
+                                logout.mutate(undefined, {
+                                    onSuccess: () => void navigate('/login', { replace: true }),
+                                })
+                            }
+                        >
+                            {ro.auth.verify.logout}
+                        </Button>
+                    ) : null}
                 </>
             }
         >
@@ -96,6 +117,11 @@ export function VerifyEmailPage() {
                     <p className="text-[15px] leading-[22px] text-muted-foreground">{ro.auth.verify.sentToUnknown}</p>
                 )}
                 <p className="mt-4 text-[13px] leading-[18px] text-muted-foreground">{ro.auth.verify.spam}</p>
+                {logout.isError ? (
+                    <Notice tone="danger" className="mt-6 w-full">
+                        {ro.auth.verify.logoutFailed}
+                    </Notice>
+                ) : null}
                 {message ? (
                     <Notice tone={message.tone} className="mt-6 w-full">
                         {message.text}

@@ -131,9 +131,8 @@
   - token-urile dark lipsă (`income-subtle`, `warning-subtle*`, `badge-*`) afectează mesajele în modul întunecat;
   - CLI-ul shadcn a instalat greșit pachetul npm `cn` (alias nerezolvat); a fost eliminat, componentele folosesc `@/lib/utils`.
 - Întrebări deschise / propuneri de modificare a docs:
-  - A3 pentru utilizatorul neverificat după reîncărcare: păstrez emailul în sesiune (sessionStorage) și/sau adaug „Ieși din cont” (abatere de la mockup)?
-  - `docs/design/mockup.md`: exporturile sunt pe planșe; propun actualizarea indexului de nume;
-  - `docs/design/tokens.md`: scara tipografică ca token-uri și valorile dark lipsă;
+  - A3 pentru utilizatorul neverificat după reîncărcare — răspuns utilizator: ambele. Rezolvat pe `m1/pas-5-verify-email-session`: emailul se păstrează în `sessionStorage` (tab-ul curent; se șterge la verificare și la logout), iar A3 are „Ieși din cont” pentru utilizatorul logat și neverificat (abatere de la mockup, aprobată); 3 teste noi (`verifyEmail.test.tsx`);
+  - `docs/design/mockup.md` și `docs/design/tokens.md` — utilizatorul a cerut modificarea: Claude Code nu scrie în `docs/` (CLAUDE.md §1.6, hook), deci a pregătit un patch (index pe planșe, valorile dark aprobate, valorile dark propuse, token-uri `text-*`) pe care îl aplică utilizatorul; valorile dark *(propus M1/5)* așteaptă aprobarea înainte de a intra în `app.css`;
   - planșa Im (importul de extrase bancare) din `docs/design/screens/` e încă necomisă: hook-ul de siguranță o blochează, o comite utilizatorul.
 
 ## Întrebări deschise
