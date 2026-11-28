@@ -5,14 +5,15 @@
 ## Stare curentă
 
 - **Modul:** M1
-- **Pas:** 1 încheiat (următorul: pasul 2 — Docker și mediul local)
-- **Ultimul commit:** vezi `git log` pe `m1/pas-1-scaffold`
+- **Pas:** 2 încheiat (următorul: pasul 3 — Deploy timpuriu)
+- **Ultimul commit:** vezi `git log` pe `m1/pas-2-docker-local-env`
 
 ## Pași încheiați
 
 | Data | Modul / Pas | Rezumat | Commit |
 |---|---|---|---|
 | 2026-11-28 | M1 · Pasul 1 | Scaffold Laravel 13 + React/TS, token-uri, comenzi standard, rutare SPA | `feat(m1): project scaffold` |
+| 2026-11-28 | M1 · Pasul 2 | Dockerfile multi-stage, entrypoint cu migrații, compose (app, Postgres, Mailpit), TrustProxies | `feat(m1): docker image and local environment` |
 
 ## Decizii luate în timpul implementării
 
@@ -26,6 +27,9 @@
 - **2026-11-28 · M1/1:** Larastan nivel 8; textele paginii provizorii („Cât îți rămâne până la următorul salariu.”) aprobate.
 - **2026-11-28 · M1/1:** discul `public` și `storage:link` scoase din `config/filesystems.php`, iar `serve` dezactivat pe discul `local` (aplicația nu stochează fișiere, arhitectura.md §2).
 - **2026-11-28 · M1/1:** `INSTALARE.md` rămâne local, ignorat în git.
+- **2026-11-28 · M1/2:** serviciul `app` din `docker-compose.yml` e imaginea de producție (varianta A); lucrul zilnic rămâne pe host (`php artisan serve` + `npm run dev`) cu Postgres și Mailpit din compose.
+- **2026-11-28 · M1/2:** imagini: `node:24-alpine` (doar build), `serversideup/php:8.6-fpm-nginx` (producție), `postgres:17-alpine` și `axllent/mailpit:v1.34.0` (doar local).
+- **2026-11-28 · M1/2:** TrustProxies are încredere în toate proxy-urile (arhitectura.md §2), dar doar pentru antetele `For`/`Proto`/`Port`, nu și `X-Forwarded-Host`; în producție URL-urile generate sunt fixate pe `APP_URL` (`URL::forceRootUrl`), ca linkurile din emailuri să nu poată fi deturnate.
 
 ## M1 · Pasul 1 — Scaffold · 2026-11-28
 - Branch: `m1/pas-1-scaffold` · commit `feat(m1): project scaffold`
@@ -42,6 +46,24 @@
 - Întrebări deschise / propuneri de modificare a docs:
   - `docs/arhitectura.md` §3: propun adăugarea listei de unelte aprobate mai sus și a pachetelor implicite ale scheletului;
   - `docs/design/tokens.md`: propun trecerea valorilor dark aprobate și completarea celor lipsă (vezi notele).
+
+## M1 · Pasul 2 — Docker și mediul local · 2026-11-28
+- Branch: `m1/pas-2-docker-local-env` · commit `feat(m1): docker image and local environment`
+- Făcut: `Dockerfile` multi-stage (Node pentru build-ul Vite → `serversideup/php` FPM + Nginx, `composer install --no-dev --optimize-autoloader`, rulează ca `www-data`); `docker/entrypoint.sh` (`$PORT` → Nginx) și `docker/entrypoint.d/60-ramas-laravel.sh` (`config:cache`, `route:cache`, `view:cache`, `migrate --force` cu 5 reîncercări); `docker-compose.yml` (app = imaginea de producție, Postgres 17 cu baza `ramas_test` creată de `docker/postgres/create-test-db.sh`, Mailpit; porturi doar pe 127.0.0.1); `.dockerignore`; TrustProxies; defaults din config pe `stderr` / `sync` / `pgsql` / `smtp`; `MAIL_MAILER=smtp` în `.env.example`; seeder-ul cu cont de test doar în `local`; README cu Docker și lucrul zilnic.
+- Teste: 15 Pest, 3 Vitest, toate trec
+- Criterii de acceptare: toate ✅
+  - `docker compose up` (volum nou): migrațiile rulează automat la pornire (3 × DONE în logurile `app`); la repornire „Nothing to migrate”;
+  - `/up` → 200 prin compose (port 8000) și cu `PORT=10000`;
+  - imaginea de producție: fără `node_modules` și fără Node; Composer raportează `dev: false`, 0 pachete de dev; fără `tests/`, `docs/`, `.env` și configurările uneltelor de dev.
+- Note din revizie: blocante rezolvate — `docker/postgres/init.sql` era ignorat de regula `*.sql` (înlocuit cu un script `.sh`); `X-Forwarded-Host` nu mai e de încredere și URL-urile sunt fixate pe `APP_URL` în producție (teste în `tests/Feature/TrustProxiesTest.php`). Neblocante:
+  - Neon (pasul 3): `DB_SSLMODE=require`, timeout de conectare și o fereastră mai lungă de reîncercare la `migrate` pentru cold start;
+  - `render.yaml` (pasul 3): `APP_ENV=production`, `APP_DEBUG=false`, `LOG_LEVEL` cel puțin `info`, `SESSION_SECURE_COOKIE=true`;
+  - throttling-ul pe IP (pasul 4) depinde de `X-Forwarded-For` de la Render; cheia de limitare să combine IP + email, cu test;
+  - `app` din compose rulează cu `APP_ENV`/`APP_DEBUG` din `.env` (local, debug activ);
+  - `intl` nu e în imaginea `serversideup`; de adăugat dacă o cere formatarea banilor sau a datelor.
+- Întrebări deschise / propuneri de modificare a docs:
+  - `composer.json` cere `php ^8.3`, dar `composer.lock` conține pachete de dev care cer PHP ≥ 8.4; propun „PHP 8.4+” în README și `docs/arhitectura.md` §1, sau fixarea `config.platform.php`;
+  - `docs/arhitectura.md` §3: propun adăugarea imaginilor de dev (`postgres:17-alpine`, `axllent/mailpit`) și a imaginii de build `node:24-alpine`.
 
 ## Întrebări deschise
 

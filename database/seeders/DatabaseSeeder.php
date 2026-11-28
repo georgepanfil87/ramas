@@ -15,7 +15,10 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // User::factory(10)->create();
+        // Never create an account with known credentials outside local development.
+        if (! app()->environment('local')) {
+            return;
+        }
 
         User::factory()->create([
             'name' => 'Test User',

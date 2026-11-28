@@ -1,0 +1,61 @@
+# Local environment: the production image (same Dockerfile as Render) + Postgres + Mailpit.
+# Day-to-day development with hot reload: `docker compose up -d postgres mailpit`,
+# then `php artisan serve` and `npm run dev` on the host (see README.md).
+services:
+  app:
+    build:
+      context: .
+      target: production
+    ports:
+      - "127.0.0.1:8000:8080"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      PORT: 8080
+      APP_URL: http://localhost:8000
+      DB_URL: ""
+      DB_CONNECTION: pgsql
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_DATABASE: ramas
+      DB_USERNAME: ramas
+      DB_PASSWORD: ramas
+      SESSION_DRIVER: database
+      CACHE_STORE: database
+      QUEUE_CONNECTION: sync
+      LOG_CHANNEL: stderr
+      MAIL_MAILER: smtp
+      MAIL_HOST: mailpit
+      MAIL_PORT: 1025
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ramas
+      POSTGRES_PASSWORD: ramas
+      POSTGRES_DB: ramas
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/postgres/create-test-db.sh:/docker-entrypoint-initdb.d/create-test-db.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ramas -d ramas"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  mailpit:
+    image: axllent/mailpit:v1.34.0
+    ports:
+      - "127.0.0.1:8025:8025"
+      - "127.0.0.1:1025:1025"
+
+volumes:
+  pgdata:
