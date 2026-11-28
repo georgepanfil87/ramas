@@ -37,7 +37,7 @@
 - **2026-11-28 · M1/3:** `DB_SSLMODE=require` ca nivel minim de TLS, pe lângă `sslmode=require` din `DB_URL`; timeout de conectare 10 s; `migrate` reîncearcă de 10 ori la pornire (Neon cold start).
 - **2026-11-28 · confirmări utilizator:** `APP_URL` rămâne în afara `render.yaml` (fallback pe `RENDER_EXTERNAL_URL`); conexiunea la Neon rămâne `sslmode=require`; versiunea minimă PHP e **8.4** (`composer.json` `php: ^8.4`, README); imaginile Docker `node:24-alpine`, `serversideup/php:8.6-fpm-nginx`, `postgres:17-alpine`, `axllent/mailpit` și pachetele rămase din scheletul Laravel (`fakerphp/faker`, `mockery/mockery`, `nunomaduro/collision`, `vite`, `@tailwindcss/vite`, `laravel-vite-plugin`) sunt aprobate.
 - **2026-11-28 · M1/4 (utilizator):** `users` are cheie primară ULID de acum (migrație nouă care reface tabelele de auth din schelet, goale în producție; refuză să ruleze dacă există utilizatori); fără login automat după înregistrare (linkul de verificare merge fără sesiune; retrimiterea e publică, pe email, cu răspuns neutru); linkuri `/login?verified=ok|expired|invalid` și `/reset-password/{token}?email=…`, valabile 60 min; fără câmp de confirmare a parolei.
-- **2026-11-28 · M1/4 (de confirmat):** `GET /auth/me` e rută protejată (neverificat → 403; starea vine din răspunsul la login, `email_verified`); `SANCTUM_STATEFUL_DOMAINS` gol → valorile implicite + host-ul din `APP_URL`; linkul de verificare limitat la 6/min; cererea de link și resetarea au limite separate de 3/min; tokenurile API Sanctum sunt dezactivate (doar sesiune SPA); parolele peste 72 de bytes sunt respinse (limita bcrypt); `render.yaml`: `MAIL_SCHEME=smtps` pe 465, `SESSION_ENCRYPT=true`; compose fixează `APP_NAME`, `APP_LOCALE`, `MAIL_FROM_NAME`.
+- **2026-11-28 · M1/4 (confirmat de utilizator):** `GET /auth/me` e rută protejată (neverificat → 403; starea vine din răspunsul la login, `email_verified`); `SANCTUM_STATEFUL_DOMAINS` gol → valorile implicite + host-ul din `APP_URL`; linkul de verificare limitat la 6/min; cererea de link și resetarea au limite separate de 3/min; tokenurile API Sanctum sunt dezactivate (doar sesiune SPA); parolele peste 72 de bytes sunt respinse (limita bcrypt); `render.yaml`: `MAIL_SCHEME=smtps` pe 465, `SESSION_ENCRYPT=true`; compose fixează `APP_NAME`, `APP_LOCALE`, `MAIL_FROM_NAME`.
 
 ## M1 · Pasul 1 — Scaffold · 2026-11-28
 - Branch: `m1/pas-1-scaffold` · commit `feat(m1): project scaffold`
@@ -108,9 +108,8 @@
   - unicitatea emailului e case-sensitive în DB; normalizarea e în Form Requests;
   - verificarea HIBP (`uncompromised`) e un apel extern sincron (k-anonymity, timeout 30 s), cerut de modul.
 - Întrebări deschise / propuneri de modificare a docs:
-  - confirmă deciziile marcate „de confirmat” de la M1/4;
-  - vrei limitele secundare pe IP (în afara specificației)?
-  - `docs/arhitectura.md`: Have I Been Pwned ca serviciu extern folosit la înregistrare și resetare.
+  - răspuns utilizator (2026-11-28): deciziile de la M1/4 sunt confirmate; înregistrarea rămâne cu mesajul „Există deja un cont cu acest email”; fără limite secundare pe IP;
+  - `docs/arhitectura.md`: de adăugat Have I Been Pwned ca serviciu extern folosit la înregistrare și resetare (aprobat de utilizator).
 
 ## Întrebări deschise
 
@@ -118,4 +117,5 @@
   - `docs/arhitectura.md` §1: „PHP 8.4+” în loc de „PHP 8.3+”;
   - `docs/arhitectura.md` §3: uneltele de build aprobate la M1/1, pachetele implicite ale scheletului și imaginile Docker de mai sus;
   - `docs/arhitectura.md` §5: notă că `APP_URL` poate lipsi pe Render (fallback pe `RENDER_EXTERNAL_URL`);
+  - `docs/arhitectura.md`: Have I Been Pwned (k-anonymity) ca serviciu extern pentru `Password::uncompromised()`;
   - `docs/design/tokens.md`: valorile dark aprobate la M1/1 și cele încă nedefinite (`income-subtle`, `warning-subtle*`, `primary-hover`, `badge-*`, `outline-border`).
