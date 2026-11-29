@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Synthetic: a USD rate that does not fit decimal(18,8). -->
+<DataSet xmlns="http://www.bnr.ro/xsd">
+  <Body>
+    <Cube date="2027-01-12">
+      <Rate currency="EUR">4.9780</Rate>
+      <Rate currency="USD">99999999999</Rate>
+    </Cube>
+  </Body>
+</DataSet>

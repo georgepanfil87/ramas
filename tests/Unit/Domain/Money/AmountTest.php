@@ -71,14 +71,16 @@ describe('arithmetic and currencies', function () {
         Amount::ofMinor(100, 'RON')->plus(Amount::ofMinor(100, 'EUR'));
     })->throws(MoneyMismatchException::class);
 
-    it('supports only ISO currencies with 2 decimals', function () {
+    it('supports only RON and the BNR currencies with 2 decimals', function () {
         expect(Amount::isSupportedCurrency('RON'))->toBeTrue()
             ->and(Amount::isSupportedCurrency('eur'))->toBeTrue()
             ->and(Amount::isSupportedCurrency('HUF'))->toBeTrue()
             ->and(Amount::isSupportedCurrency('JPY'))->toBeFalse()   // 0 decimals
             ->and(Amount::isSupportedCurrency('KRW'))->toBeFalse()   // 0 decimals
             ->and(Amount::isSupportedCurrency('KWD'))->toBeFalse()   // 3 decimals
-            ->and(Amount::isSupportedCurrency('XYZ'))->toBeFalse();  // unknown
+            ->and(Amount::isSupportedCurrency('XYZ'))->toBeFalse()   // unknown
+            ->and(Amount::isSupportedCurrency('ARS'))->toBeFalse()   // 2 decimals, but no BNR rate
+            ->and(Amount::isSupportedCurrency('XAU'))->toBeFalse();  // published by BNR, not a currency
     });
 
     it('throws a clear error for an unsupported currency', function () {

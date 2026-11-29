@@ -35,7 +35,7 @@ final class Amount implements JsonSerializable
         return self::ofMinor(0, $currency);
     }
 
-    /** Supported: ISO 4217 currencies with exactly 2 decimal places. */
+    /** Supported: RON and the BNR currencies with 2 decimal places (SupportedCurrencies). */
     public static function isSupportedCurrency(string $currency): bool
     {
         try {
@@ -150,7 +150,7 @@ final class Amount implements JsonSerializable
             throw UnsupportedCurrency::code($code);
         }
 
-        if ($currency->getDefaultFractionDigits() !== 2) {
+        if ($currency->getDefaultFractionDigits() !== 2 || ! SupportedCurrencies::contains($code)) {
             throw UnsupportedCurrency::code($code);
         }
 

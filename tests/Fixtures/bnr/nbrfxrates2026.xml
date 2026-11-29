@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Synthetic fixture in the BNR format (values invented). -->
+<DataSet xmlns="http://www.bnr.ro/xsd" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.bnr.ro/xsd nbrfxrates.xsd">
+  <Header>
+    <Publisher>National Bank of Romania</Publisher>
+    <PublishingDate>2026-12-31</PublishingDate>
+    <MessageType>DR</MessageType>
+  </Header>
+  <Body>
+    <Subject>Reference rates</Subject>
+    <OrigCurrency>RON</OrigCurrency>
+    <Cube date="2026-01-05">
+      <Rate currency="EUR">4.9701</Rate>
+      <Rate currency="USD">4.4012</Rate>
+      <Rate currency="HUF" multiplier="100">1.2601</Rate>
+      <Rate currency="JPY" multiplier="100">2.9876</Rate>
+      <Rate currency="XAU">412.3456</Rate>
+    </Cube>
+    <Cube date="2026-03-12">
+      <Rate currency="EUR">4.9655</Rate>
+      <Rate currency="USD">4.4100</Rate>
+      <Rate currency="HUF" multiplier="100">1.2655</Rate>
+      <Rate currency="JPY" multiplier="100">2.9876</Rate>
+      <Rate currency="XAU">412.3456</Rate>
+    </Cube>
+    <Cube date="2026-03-13">
+      <Rate currency="EUR">4.9660</Rate>
+      <Rate currency="USD">4.4120</Rate>
+      <Rate currency="HUF" multiplier="100">1.2660</Rate>
+      <Rate currency="JPY" multiplier="100">2.9876</Rate>
+      <Rate currency="XAU">412.3456</Rate>
+    </Cube>
+    <Cube date="2026-03-16">
+      <Rate currency="EUR">4.9668</Rate>
+      <Rate currency="USD">4.4133</Rate>
+      <Rate currency="HUF" multiplier="100">1.2668</Rate>
+      <Rate currency="JPY" multiplier="100">2.9876</Rate>
+      <Rate currency="XAU">412.3456</Rate>
+    </Cube>
+    <Cube date="2026-10-01">
+      <Rate currency="EUR">4.9750</Rate>
+      <Rate currency="USD">4.3801</Rate>
+      <Rate currency="HUF" multiplier="100">1.2688</Rate>
+      <Rate currency="JPY" multiplier="100">2.9876</Rate>
+      <Rate currency="XAU">412.3456</Rate>
+    </Cube>
+    <Cube date="2026-12-31">
+      <Rate currency="EUR">4.9712</Rate>
+      <Rate currency="USD">4.3520</Rate>
+      <Rate currency="HUF" multiplier="100">1.2705</Rate>
+      <Rate currency="JPY" multiplier="100">2.9876</Rate>
+      <Rate currency="XAU">412.3456</Rate>
+    </Cube>
+  </Body>
+</DataSet>

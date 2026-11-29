@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Synthetic fixture in the BNR format (values invented). -->
+<DataSet xmlns="http://www.bnr.ro/xsd" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.bnr.ro/xsd nbrfxrates.xsd">
+  <Header>
+    <Publisher>National Bank of Romania</Publisher>
+    <PublishingDate>2025-12-31</PublishingDate>
+    <MessageType>DR</MessageType>
+  </Header>
+  <Body>
+    <Subject>Reference rates</Subject>
+    <OrigCurrency>RON</OrigCurrency>
+    <Cube date="2025-12-31">
+      <Rate currency="EUR">4.9690</Rate>
+      <Rate currency="USD">4.3988</Rate>
+      <Rate currency="HUF" multiplier="100">1.2590</Rate>
+      <Rate currency="JPY" multiplier="100">2.9876</Rate>
+      <Rate currency="XAU">412.3456</Rate>
+    </Cube>
+  </Body>
+</DataSet>
