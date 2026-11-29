@@ -4,9 +4,9 @@
 
 ## Stare curentă
 
-- **Modul:** M1
-- **Pas:** 6 — cod încheiat; **criteriul „CI verde pe un PR de test” se confirmă după push** (apoi M1 e complet; următorul: M2)
-- **Ultimul commit:** vezi `git log` pe `m1/pas-6-tenancy-settings-ci`
+- **Modul:** M1 — **încheiat** (următorul: M2 — Tranzacții)
+- **Pas:** 6 încheiat (CI verde pe GitHub, PR #13)
+- **Ultimul commit:** vezi `git log` pe `m1/pas-6-ci-confirmation`
 
 ## Pași încheiați
 
@@ -150,10 +150,10 @@
 - Branch: `m1/pas-6-tenancy-settings-ci` · commit `feat(m1): tenancy base, settings and CI`
 - Făcut: trait `App\Models\Concerns\BelongsToUser` (scope global fail-closed pe utilizatorul autentificat, `user_id` automat și protejat, `forUser()` pentru contexte de sistem); `App\Policies\OwnedByUserPolicy` (resursa altui utilizator → 404); helper `assertIsolated()` în `tests/TestCase.php`, exersat pe modelul de test `tests/Fixtures/Note` (analizat și de Larastan); `PATCH /api/v1/settings` (`salary_day` 1–31, `cycle_mode`, `include_carryover`, `timezone` din lista IANA; actualizare parțială; câmpurile străine ignorate); ecranul S2 (doar secțiunea „Ciclu”) cu componenta shadcn `switch`; fallback-ul API pentru toate metodele; `.github/workflows/ci.yml` (backend: PHP 8.6 + Postgres 17 → Pint, Larastan, Pest; frontend: Node 24 → tsc, ESLint, Vitest, build) și `.github/dependabot.yml`.
 - Teste: 109 Pest, 37 Vitest, toate trec
-- Criterii de acceptare:
+- Criterii de acceptare: toate ✅
   - ✅ validarea `salary_day` (1–31) și `timezone` (lista IANA): `SettingsTest` (0, 32, −5, „zece”, 10.5; `Europe/Atlantis`, `GMT+2`, `bucharest`, gol);
   - ✅ testul de izolare pe settings: `SettingsTest` › `isolation` (B nu schimbă setările lui A, nici prin `id`/`user_id` în payload; nu există URL pentru setările altcuiva); plus `BelongsToUserTest` cu `assertIsolated()` pe GET/PATCH/DELETE;
-  - ⏳ CI verde pe un PR de test: pașii din workflow rulați local pe o copie curată (fără `.env` local, `vendor`, `node_modules`) trec ambele job-uri; confirmarea pe GitHub vine după push.
+  - ✅ CI verde pe un PR de test: confirmat de utilizator pe GitHub (2026-11-29, PR #13), ambele job-uri (backend, frontend); înainte, pașii din workflow trecuseră și local pe o copie curată.
   - S2 verificat vizual de utilizator în browser.
 - Note din revizie: blocant rezolvat — scope-ul global era permisiv fără utilizator autentificat (acum fail-closed, cu teste). Rezolvate și: `user_id` străin la creare și schimbarea lui `user_id` sunt refuzate; CI cu `persist-credentials: false` și acțiuni fixate pe SHA. Neblocante:
   - `Intl.supportedValuesOf('timeZone')` poate oferi alias-uri IANA vechi (ex. `Europe/Kiev`) pe care `timezone:all` le refuză (422, valoarea revine);
@@ -164,6 +164,11 @@
 - Întrebări deschise / propuneri de modificare a docs:
   - fusurile orare — răspuns utilizator: filtrarea listei. S2 oferă doar fusurile acceptate de server (`resources/js/lib/timezones.ts`, generat din `DateTimeZone::ALL`; `TimezoneListTest` verifică că serverul le acceptă pe toate), nu lista din browser cu alias-uri vechi;
   - textul de sub „Include ce a rămas din ciclul anterior” — răspuns utilizator: schimbat în „Soldurile și ce a rămas din ciclurile anterioare se adaugă la „Disponibil acum”.”.
+
+## M1 — încheiat · 2026-11-29
+- Toți cei 6 pași sunt încheiați; CI-ul e verde pe GitHub, iar Render face deploy automat din `main`.
+- Rămas pentru demo-ul M1 (cont nou de pe telefon pe URL-ul public, cu email de verificare): un furnizor SMTP din UE configurat în Render (`MAIL_HOST`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS`). Fără el, conturile din producție se creează, dar nu pot fi verificate.
+- Următorul: M2 — Tranzacții (`/pas M2 1`).
 
 ## Întrebări deschise
 
