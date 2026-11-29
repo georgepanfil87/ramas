@@ -1,0 +1,284 @@
+[
+    {
+        "minor": 123456,
+        "currency": "RON",
+        "formatted": "1.234,56 lei",
+        "note": "RON → lei"
+    },
+    {
+        "minor": 0,
+        "currency": "RON",
+        "formatted": "0,00 lei",
+        "note": "zero"
+    },
+    {
+        "minor": 5,
+        "currency": "RON",
+        "formatted": "0,05 lei",
+        "note": "1 digit minor"
+    },
+    {
+        "minor": 100,
+        "currency": "RON",
+        "formatted": "1,00 lei",
+        "note": "whole unit"
+    },
+    {
+        "minor": 99999,
+        "currency": "RON",
+        "formatted": "999,99 lei",
+        "note": "no grouping below 1.000"
+    },
+    {
+        "minor": 100000,
+        "currency": "RON",
+        "formatted": "1.000,00 lei",
+        "note": "grouping from 1.000"
+    },
+    {
+        "minor": 4999,
+        "currency": "EUR",
+        "formatted": "49,99 €",
+        "note": "EUR → €"
+    },
+    {
+        "minor": 21240,
+        "currency": "EUR",
+        "formatted": "212,40 €",
+        "note": "mockup S3"
+    },
+    {
+        "minor": -4999,
+        "currency": "EUR",
+        "formatted": "-49,99 €",
+        "note": "negative (computed values)"
+    },
+    {
+        "minor": 2147483648,
+        "currency": "RON",
+        "formatted": "21.474.836,48 lei",
+        "note": "above 2^31"
+    },
+    {
+        "minor": 1234567890123456,
+        "currency": "RON",
+        "formatted": "12.345.678.901.234,56 lei",
+        "note": "large"
+    },
+    {
+        "minor": 100000,
+        "currency": "USD",
+        "formatted": "1.000,00 $",
+        "note": "USD"
+    },
+    {
+        "minor": 123456,
+        "currency": "HUF",
+        "formatted": "1.234,56 Ft",
+        "note": "HUF"
+    },
+    {
+        "minor": 1050,
+        "currency": "CHF",
+        "formatted": "10,50 CHF",
+        "note": "no narrow symbol → ISO code"
+    },
+    {
+        "minor": 9990,
+        "currency": "GBP",
+        "formatted": "99,90 £",
+        "note": "GBP"
+    },
+    {
+        "minor": 123456,
+        "currency": "AED",
+        "formatted": "1.234,56 AED",
+        "note": "BNR currency symbol (generated from Intl)"
+    },
+    {
+        "minor": 123456,
+        "currency": "AUD",
+        "formatted": "1.234,56 $",
+        "note": "BNR currency symbol (generated from Intl)"
+    },
+    {
+        "minor": 123456,
+        "currency": "BGN",
+        "formatted": "1.234,56 BGN",
+        "note": "BNR currency symbol (generated from Intl)"
+    },
+    {
+        "minor": 123456,
+        "currency": "BRL",
+        "formatted": "1.234,56 R$",
+        "note": "BNR currency symbol (generated from Intl)"
+    },
+    {
+        "minor": 123456,
+        "currency": "CAD",
+        "formatted": "1.234,56 $",
+        "note": "BNR currency symbol (generated from Intl)"
+    },
+    {
+        "minor": 123456,
+        "currency": "CHF",
+        "formatted": "1.234,56 CHF",
+        "note": "BNR currency symbol (generated from Intl)"
+    },
+    {
+        "minor": 123456,
+        "currency": "CNY",
+        "formatted": "1.234,56 ¥",
+        "note": "BNR currency symbol (generated from Intl)"
+    },
+    {
+        "minor": 123456,
+        "currency": "CZK",
+        "formatted": "1.234,56 Kč",
+        "note": "BNR currency symbol (generated from Intl)"
+    },
+    {
+        "minor": 123456,
+        "currency": "DKK",
+        "formatted": "1.234,56 kr",
+        "note": "BNR currency symbol (generated from Intl)"
+    },
+    {
+        "minor": 123456,
+        "currency": "EGP",
+        "formatted": "1.234,56 E£",
+        "note": "BNR currency symbol (generated from Intl)"
+    },
+    {
+        "minor": 123456,
+        "currency": "EUR",
+        "formatted": "1.234,56 €",
+        "note": "BNR currency symbol (generated from Intl)"
+    },
+    {
+        "minor": 123456,
+        "currency": "GBP",
+        "formatted": "1.234,56 £",
+        "note": "BNR currency symbol (generated from Intl)"
+    },
+    {
+        "minor": 123456,
+        "currency": "HKD",
+        "formatted": "1.234,56 $",
+        "note": "BNR currency symbol (generated from Intl)"
+    },
+    {
+        "minor": 123456,
+        "currency": "IDR",
+        "formatted": "1.234,56 Rp",
+        "note": "BNR currency symbol (generated from Intl)"
+    },
+    {
+        "minor": 123456,
+        "currency": "ILS",
+        "formatted": "1.234,56 ₪",
+        "note": "BNR currency symbol (generated from Intl)"
+    },
+    {
+        "minor": 123456,
+        "currency": "INR",
+        "formatted": "1.234,56 ₹",
+        "note": "BNR currency symbol (generated from Intl)"
+    },
+    {
+        "minor": 123456,
+        "currency": "MDL",
+        "formatted": "1.234,56 MDL",
+        "note": "BNR currency symbol (generated from Intl)"
+    },
+    {
+        "minor": 123456,
+        "currency": "MXN",
+        "formatted": "1.234,56 $",
+        "note": "BNR currency symbol (generated from Intl)"
+    },
+    {
+        "minor": 123456,
+        "currency": "MYR",
+        "formatted": "1.234,56 RM",
+        "note": "BNR currency symbol (generated from Intl)"
+    },
+    {
+        "minor": 123456,
+        "currency": "NOK",
+        "formatted": "1.234,56 kr",
+        "note": "BNR currency symbol (generated from Intl)"
+    },
+    {
+        "minor": 123456,
+        "currency": "NZD",
+        "formatted": "1.234,56 $",
+        "note": "BNR currency symbol (generated from Intl)"
+    },
+    {
+        "minor": 123456,
+        "currency": "PHP",
+        "formatted": "1.234,56 ₱",
+        "note": "BNR currency symbol (generated from Intl)"
+    },
+    {
+        "minor": 123456,
+        "currency": "PLN",
+        "formatted": "1.234,56 zł",
+        "note": "BNR currency symbol (generated from Intl)"
+    },
+    {
+        "minor": 123456,
+        "currency": "RSD",
+        "formatted": "1.234,56 RSD",
+        "note": "BNR currency symbol (generated from Intl)"
+    },
+    {
+        "minor": 123456,
+        "currency": "RUB",
+        "formatted": "1.234,56 ₽",
+        "note": "BNR currency symbol (generated from Intl)"
+    },
+    {
+        "minor": 123456,
+        "currency": "SEK",
+        "formatted": "1.234,56 kr",
+        "note": "BNR currency symbol (generated from Intl)"
+    },
+    {
+        "minor": 123456,
+        "currency": "SGD",
+        "formatted": "1.234,56 $",
+        "note": "BNR currency symbol (generated from Intl)"
+    },
+    {
+        "minor": 123456,
+        "currency": "THB",
+        "formatted": "1.234,56 ฿",
+        "note": "BNR currency symbol (generated from Intl)"
+    },
+    {
+        "minor": 123456,
+        "currency": "TRY",
+        "formatted": "1.234,56 ₺",
+        "note": "BNR currency symbol (generated from Intl)"
+    },
+    {
+        "minor": 123456,
+        "currency": "UAH",
+        "formatted": "1.234,56 ₴",
+        "note": "BNR currency symbol (generated from Intl)"
+    },
+    {
+        "minor": 123456,
+        "currency": "USD",
+        "formatted": "1.234,56 $",
+        "note": "BNR currency symbol (generated from Intl)"
+    },
+    {
+        "minor": 123456,
+        "currency": "ZAR",
+        "formatted": "1.234,56 R",
+        "note": "BNR currency symbol (generated from Intl)"
+    }
+]

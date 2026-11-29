@@ -4,9 +4,9 @@
 
 ## Stare curentă
 
-- **Modul:** M1 — **încheiat** (următorul: M2 — Tranzacții)
-- **Pas:** 6 încheiat (CI verde pe GitHub, PR #13)
-- **Ultimul commit:** vezi `git log` pe `m1/pas-6-ci-confirmation`
+- **Modul:** M2 — Bani, monede, conturi, categorii, tranzacții
+- **Pas:** 1 încheiat (următorul: pasul 2 — Serviciul FX BNR)
+- **Ultimul commit:** vezi `git log` pe `m2/pas-1-money-layer`
 
 ## Pași încheiați
 
@@ -18,6 +18,7 @@
 | 2026-11-28 | M1 · Pasul 4 | Sanctum SPA: register, login, logout, me, verificare email, resetare parolă, throttling, emailuri în română | `feat(m1): authentication backend` |
 | 2026-11-28 | M1 · Pasul 5 | Router, TanStack Query, client API (CSRF/401/419), ecranele A1–A4, layout mobil + desktop, S1, „În curând” | `feat(m1): frontend shell and auth screens` |
 | 2026-11-29 | M1 · Pasul 6 | BelongsToUser (fail-closed), policy de bază, assertIsolated(), PATCH /settings + S2, CI GitHub Actions | `feat(m1): tenancy base, settings and CI` |
+| 2026-11-29 | M2 · Pasul 1 | Stratul de bani: `Amount` peste brick/money, `MoneyCast`, formatare ro-RO identică PHP/TS, parsare în `money.ts` | `feat(m2): money layer` |
 
 ## Decizii luate în timpul implementării
 
@@ -45,6 +46,7 @@
 - **2026-11-28 · M1/5 (utilizator):** valori dark pentru token-urile secundare: `primary-hover` `#A9C6E5`, `income-subtle` `#1B3226`, `warning-subtle` `#3A2B12` / text `#F0B357`, `badge-neutral` `#2E2B26` / text `#D9D4CA`, `badge-auto` `#1E2C3B` / text `#8FB4DB`, `outline-border` `#3F5468` (decorativ); A3 păstrează emailul în `sessionStorage` și are „Ieși din cont”.
 - **2026-11-28 · M1/5 (utilizator):** tema luminoasă e implicită și nu mai urmează setarea sistemului; valorile dark rămân în `app.css` pentru comutatorul de temă din S2 (Luminoasă / Întunecată / Ca sistemul).
 - **2026-11-29 · M1/6 (implementare):** S2 salvează la fiecare modificare (mockup-ul nu are buton „Salvează”), cu actualizare optimistă și revenire la eroare; selectoare native afișate ca rânduri; textul de sub „Include ce a rămas…” fără suma „(acum 420,00 lei)”, care vine cu rezumatul de ciclu (M4); eticheta pentru `calendar`: „Luna calendaristică” (din O1); `BelongsToUser` e fail-closed (fără utilizator autentificat nu vede nimic; contextele de sistem folosesc `forUser()`), refuză `user_id` străin la creare și schimbarea lui `user_id`; fallback-ul API răspunde 404 uniform pentru orice metodă HTTP (înainte: 405 pentru non-GET); acțiunile GitHub fixate pe SHA, cu Dependabot.
+- **2026-11-29 · M2/1 (utilizator):** la parsare, un punct urmat de exact 3 cifre (fără virgulă) e separator de mii (`1.234` = 1.234,00; `12.345` = 12.345,00), iar spațiul e acceptat ca separator de mii; valutele se afișează cu simbolul scurt Intl ro-RO (`narrowSymbol`: `€`, `$`, `£`, `Ft`…; codul ISO unde nu există simbol, ex. `CHF`); sunt acceptate doar monedele ISO cu 2 zecimale (JPY, KRW, KWD etc. sunt refuzate).
 
 ## M1 · Pasul 1 — Scaffold · 2026-11-28
 - Branch: `m1/pas-1-scaffold` · commit `feat(m1): project scaffold`
@@ -169,6 +171,24 @@
 - Toți cei 6 pași sunt încheiați; CI-ul e verde pe GitHub, iar Render face deploy automat din `main`.
 - Rămas pentru demo-ul M1 (cont nou de pe telefon pe URL-ul public, cu email de verificare): un furnizor SMTP din UE configurat în Render (`MAIL_HOST`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS`). Fără el, conturile din producție se creează, dar nu pot fi verificate.
 - Următorul: M2 — Tranzacții (`/pas M2 1`).
+
+## M2 · Pasul 1 — Stratul de bani · 2026-11-29
+- Branch: `m2/pas-1-money-layer` · commit `feat(m2): money layer`
+- Făcut: `brick/money` 0.15.2; `app/Domain/Money`: `Amount` (subunități `int`, aritmetică brick/money, `convertedAt(rate)` = round_half_up(amount_minor × rate), doar monede ISO cu 2 zecimale), `MoneyFormatter` (ro-RO fără ext-intl, identic cu Intl `narrowSymbol`), `MoneyCast` (perechea `*_minor` + coloana de monedă), serializarea `{amount_minor, currency, formatted}`, excepții fără sume în mesaj (`AmountOutOfRange`, `UnsupportedCurrency`); `resources/js/lib/money.ts`: `parseToMinor`, `formatMinor`, `formatMoney` (fără aritmetică zecimală: string zecimal exact pentru Intl); `tests/Fixtures/money-format-cases.json`: 47 de cazuri comune PHP/TS, inclusiv toate cele 34 de valute BNR acceptate; `tsconfig.json`: ES2023 și `resolveJsonModule`.
+- Teste: 186 Pest, 125 Vitest, toate trec
+- Criterii de acceptare: toate ✅
+  - parsare: `money.test.ts` › `parseToMinor` (`1.234,56`, `1234.56`, `1234` acceptate; `12,345`, `-5`, `0`, text respinse; plus separatori amestecați, zecimale în exces, input prea lung);
+  - formatare (RON, EUR, sume mari, zecimale): cazurile comune în `AmountTest` › `formatting` și `money.test.ts` › `formatMoney` (până la 12.345.678.901.234,56 și PHP_INT_MAX);
+  - rotunjire HALF_UP: `AmountTest` › `rounding (HALF_UP)` (§9: 49,99 EUR × 4,9750 = 24870; 2,5 → 3; în jurul jumătății).
+- Note din revizie: rezolvate — mesajele de eroare nu mai conțin sume (depășire de interval, `RangeError` în frontend), codul de monedă apare în mesaj doar dacă are formatul ISO, `MoneyCast` refuză valorile peste int64 în loc să le satureze, input-ul de sumă e limitat la 32 de caractere. Neblocante:
+  - simbolul scurt nu e unic: AUD/CAD/USD/NZD/HKD/SGD/MXN sunt toate `$`, DKK/NOK/SEK toate `kr`;
+  - sumele negative folosesc cratima ca Intl (`-49,99 €`), nu minusul tipografic din mockup (relevant pentru „Disponibil” negativ, M4);
+  - paritatea PHP/TS e garantată pentru valutele din fixture (toate cele BNR); `Amount` acceptă și alte monede cu 2 zecimale (ex. ARS: Intl `$`, PHP `ARS`) — de restrâns la lista BNR în pasul 2;
+  - `MoneyCast` scrie și coloana de monedă: nu se folosește pentru `amount_base_minor` (mereu RON, fără coloană de monedă) și trebuie decis cum se stochează moneda lui `counter_amount_minor` (§3 nu are o coloană pentru ea);
+  - `Amount` acceptă și valori zero sau negative (pentru sume calculate); pozitivitatea sumelor stocate (§1) se validează în Form Requests;
+  - harta de simboluri e copiată din ICU; dacă o versiune nouă de Node schimbă un simbol, testul comun pică și arată unde.
+- Întrebări deschise / propuneri de modificare a docs:
+  - `docs/domeniu.md` §1: de notat deciziile de parsare (punct + 3 cifre, spațiu) și afișarea cu simbolul scurt; §2/§3: de precizat lista de monede acceptate (BNR, cu 2 zecimale).
 
 ## Întrebări deschise
 
