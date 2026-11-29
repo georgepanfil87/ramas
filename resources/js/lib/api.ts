@@ -37,6 +37,13 @@ export interface RequestOptions {
 }
 
 const API_PREFIX = '/api/v1';
+
+/**
+ * The page sets <meta name="referrer" content="no-referrer"> (reset tokens live in the URL), but Sanctum
+ * recognizes SPA requests by their Referer or Origin, and same-origin GETs send no Origin. API calls
+ * therefore send the origin only ("http://host/", never the path or the token).
+ */
+const REFERRER_POLICY: ReferrerPolicy = 'origin';
 const CSRF_PATH = '/sanctum/csrf-cookie';
 
 let unauthorizedHandler: (() => void) | null = null;
@@ -57,7 +64,11 @@ function readCookie(name: string): string | null {
 }
 
 export async function refreshCsrfCookie(): Promise<void> {
-    const response = await fetch(CSRF_PATH, { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+    const response = await fetch(CSRF_PATH, {
+        credentials: 'same-origin',
+        referrerPolicy: REFERRER_POLICY,
+        headers: { Accept: 'application/json' },
+    });
     if (!response.ok) {
         // Empty message: the UI falls back to its generic Romanian error.
         throw new ApiError(response.status, '');
@@ -81,6 +92,7 @@ async function send(path: string, method: Method, body: unknown): Promise<Respon
         return await fetch(`${API_PREFIX}${path}`, {
             method,
             credentials: 'same-origin',
+            referrerPolicy: REFERRER_POLICY,
             headers,
             body: body === undefined ? undefined : JSON.stringify(body),
         });

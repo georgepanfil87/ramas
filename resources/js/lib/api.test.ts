@@ -51,6 +51,14 @@ describe('api client', () => {
         expect(init?.body).toBe(JSON.stringify({ email: 'a@b.ro' }));
     });
 
+    it('sends the origin as referrer, so Sanctum keeps the session on GET requests', async () => {
+        fetchMock.mockResolvedValueOnce(json(200, { data: 1 }));
+
+        await api.get('/accounts');
+
+        expect(fetchMock.mock.calls[0]?.[1]?.referrerPolicy).toBe('origin');
+    });
+
     it('does not fetch the CSRF cookie for GET requests', async () => {
         fetchMock.mockResolvedValueOnce(json(200, { data: 1 }));
 
