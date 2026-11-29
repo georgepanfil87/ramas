@@ -149,7 +149,7 @@
 ## M1 · Pasul 6 — Baza multi-tenant, setările și CI · 2026-11-29
 - Branch: `m1/pas-6-tenancy-settings-ci` · commit `feat(m1): tenancy base, settings and CI`
 - Făcut: trait `App\Models\Concerns\BelongsToUser` (scope global fail-closed pe utilizatorul autentificat, `user_id` automat și protejat, `forUser()` pentru contexte de sistem); `App\Policies\OwnedByUserPolicy` (resursa altui utilizator → 404); helper `assertIsolated()` în `tests/TestCase.php`, exersat pe modelul de test `tests/Fixtures/Note` (analizat și de Larastan); `PATCH /api/v1/settings` (`salary_day` 1–31, `cycle_mode`, `include_carryover`, `timezone` din lista IANA; actualizare parțială; câmpurile străine ignorate); ecranul S2 (doar secțiunea „Ciclu”) cu componenta shadcn `switch`; fallback-ul API pentru toate metodele; `.github/workflows/ci.yml` (backend: PHP 8.6 + Postgres 17 → Pint, Larastan, Pest; frontend: Node 24 → tsc, ESLint, Vitest, build) și `.github/dependabot.yml`.
-- Teste: 107 Pest, 36 Vitest, toate trec
+- Teste: 109 Pest, 37 Vitest, toate trec
 - Criterii de acceptare:
   - ✅ validarea `salary_day` (1–31) și `timezone` (lista IANA): `SettingsTest` (0, 32, −5, „zece”, 10.5; `Europe/Atlantis`, `GMT+2`, `bucharest`, gol);
   - ✅ testul de izolare pe settings: `SettingsTest` › `isolation` (B nu schimbă setările lui A, nici prin `id`/`user_id` în payload; nu există URL pentru setările altcuiva); plus `BelongsToUserTest` cu `assertIsolated()` pe GET/PATCH/DELETE;
@@ -162,8 +162,8 @@
   - `PATCH /settings` nu are throttle (necerut în M1);
   - două salvări foarte rapide pot afișa o clipă o valoare intermediară (rezultatul final e corect).
 - Întrebări deschise / propuneri de modificare a docs:
-  - fusurile orare: acceptăm și alias-urile IANA (`timezone:all_with_bc` pe server) sau filtrăm lista din browser la cele canonice?
-  - textul de sub „Include ce a rămas din ciclul anterior”: rămâne sau devine „Soldurile și ce a rămas din ciclurile anterioare se adaugă la „Disponibil acum”.”?
+  - fusurile orare — răspuns utilizator: filtrarea listei. S2 oferă doar fusurile acceptate de server (`resources/js/lib/timezones.ts`, generat din `DateTimeZone::ALL`; `TimezoneListTest` verifică că serverul le acceptă pe toate), nu lista din browser cu alias-uri vechi;
+  - textul de sub „Include ce a rămas din ciclul anterior” — răspuns utilizator: schimbat în „Soldurile și ce a rămas din ciclurile anterioare se adaugă la „Disponibil acum”.”.
 
 ## Întrebări deschise
 

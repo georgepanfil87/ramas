@@ -133,8 +133,9 @@ export const ro = {
             calendar: 'Luna calendaristică',
         },
         includeCarryover: 'Include ce a rămas din ciclul anterior',
-        // The mockup also shows the current amount ("acum 420,00 lei"); it comes with the cycle summary (M4).
-        includeCarryoverHint: 'Restul din ciclul trecut se adaugă la „Disponibil acum”.',
+        // R in docs/domeniu.md §8: opening balances + what is left from earlier cycles. The mockup also shows
+        // the current amount ("acum 420,00 lei"); it comes with the cycle summary (M4).
+        includeCarryoverHint: 'Soldurile și ce a rămas din ciclurile anterioare se adaugă la „Disponibil acum”.',
         timezone: 'Fus orar',
         saved: 'Setarea a fost salvată.',
         saveFailed: 'Nu am putut salva setarea. Încearcă din nou.',
