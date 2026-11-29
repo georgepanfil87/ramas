@@ -114,4 +114,12 @@ describe('timeZoneOptions', () => {
         expect(timeZoneOptions('Europe/Bucharest')).toContain('Europe/Bucharest');
         expect(timeZoneOptions('Zona/Veche')[0]).toBe('Zona/Veche');
     });
+
+    it('offers only names the server accepts, not old browser aliases', () => {
+        const zones = timeZoneOptions('Europe/Bucharest');
+        expect(zones).toContain('Europe/Kyiv');
+        expect(zones).toContain('Asia/Kolkata');
+        expect(zones).not.toContain('Europe/Kiev');
+        expect(zones).not.toContain('Asia/Calcutta');
+    });
 });

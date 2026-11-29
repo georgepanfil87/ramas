@@ -5,16 +5,18 @@ import { useCurrentUser } from '@/app/AppLayout';
 import { Notice } from '@/components/Notice';
 import { Switch } from '@/components/ui/switch';
 import { ApiError, NetworkError } from '@/lib/api';
+import { TIME_ZONES } from '@/lib/timezones';
 import { ro } from '@/strings/ro';
 import { useUpdateSettings, type SettingsPatch } from './queries';
 
 const SALARY_DAYS = Array.from({ length: 31 }, (_, i) => i + 1);
 
-/** IANA zones known to the browser, always including the current value. */
+/**
+ * Time zones the server accepts (resources/js/lib/timezones.ts), always including the current value.
+ * The browser list (Intl) is not used: it contains old aliases (e.g. Europe/Kiev) that the API refuses.
+ */
 export function timeZoneOptions(current: string): string[] {
-    const zones =
-        typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('timeZone') : ['Europe/Bucharest', 'UTC'];
-    return zones.includes(current) ? zones : [current, ...zones];
+    return TIME_ZONES.includes(current) ? [...TIME_ZONES] : [current, ...TIME_ZONES];
 }
 
 function errorMessage(error: unknown): string {
