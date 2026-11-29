@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1\Auth;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\EmailRequest;
 use App\Models\User;
+use App\Support\MailDelivery;
 use Illuminate\Http\JsonResponse;
 
 /**
@@ -18,7 +19,7 @@ class ResendVerificationController extends Controller
         $user = User::query()->where('email', $request->string('email')->toString())->first();
 
         if ($user !== null && ! $user->hasVerifiedEmail()) {
-            $user->sendEmailVerificationNotification();
+            MailDelivery::attempt(fn () => $user->sendEmailVerificationNotification());
         }
 
         return new JsonResponse(['message' => __('auth.verification_resent')], 202);

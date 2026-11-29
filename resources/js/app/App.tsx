@@ -3,7 +3,6 @@ import { useEffect, useState } from 'react';
 import { RouterProvider } from 'react-router';
 import { meQueryKey, type Session } from '@/features/auth/queries';
 import { ApiError, setUnauthorizedHandler } from '@/lib/api';
-import { followSystemTheme } from '@/lib/theme';
 import { createAppRouter } from './router';
 
 export function createAppQueryClient() {
@@ -21,8 +20,6 @@ export function createAppQueryClient() {
 export function App() {
     const [queryClient] = useState(createAppQueryClient);
     const [router] = useState(createAppRouter);
-
-    useEffect(() => followSystemTheme(), []);
 
     useEffect(() => {
         // Any 401 from the API means the session is gone: forget cached data and go to the login screen.

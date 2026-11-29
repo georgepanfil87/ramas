@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1\Auth;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\RegisterRequest;
 use App\Models\User;
+use App\Support\MailDelivery;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\JsonResponse;
 
@@ -22,7 +23,8 @@ class RegisterController extends Controller
 
         $user = User::create($data);
 
-        event(new Registered($user));
+        // The account exists even if the verification email cannot be sent now: A3 offers a resend.
+        MailDelivery::attempt(fn () => event(new Registered($user)));
 
         return new JsonResponse(['message' => __('auth.registered')], 201);
     }
