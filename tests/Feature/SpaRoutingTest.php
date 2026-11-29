@@ -38,6 +38,12 @@ it('returns a uniform JSON 404 on unknown api paths', function (string $path) {
     '/api',
 ]);
 
+it('returns the uniform JSON 404 for unknown api paths with any method', function (string $method) {
+    $this->json($method, '/api/v1/nu-exista')
+        ->assertNotFound()
+        ->assertExactJson(['message' => 'Resursa nu a fost găsită.', 'errors' => []]);
+})->with(['POST', 'PATCH', 'PUT', 'DELETE']);
+
 it('does not serve the SPA under /sanctum', function () {
     $this->get('/sanctum/orice')
         ->assertNotFound()
