@@ -2,7 +2,10 @@
 
 namespace App\Providers;
 
+use App\Domain\Fx\BnrClient;
+use App\Domain\Fx\HttpBnrClient;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
@@ -17,7 +20,12 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // BNR rates over HTTPS; tests bind Tests\Fakes\FakeBnrClient instead (no network in tests).
+        $this->app->bind(BnrClient::class, fn ($app) => new HttpBnrClient(
+            $app->make(HttpFactory::class),
+            config()->string('services.bnr.base_url'),
+            config()->integer('services.bnr.timeout'),
+        ));
     }
 
     /**

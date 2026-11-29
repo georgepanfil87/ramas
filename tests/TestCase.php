@@ -2,6 +2,7 @@
 
 namespace Tests;
 
+use App\Domain\Fx\BnrClient;
 use App\Models\User;
 use Illuminate\Contracts\Validation\UncompromisedVerifier;
 use Illuminate\Database\Eloquent\Model;
@@ -10,6 +11,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Assert;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\Fakes\FakeBnrClient;
 use Tests\Fakes\FakeUncompromisedVerifier;
 
 abstract class TestCase extends BaseTestCase
@@ -21,6 +23,7 @@ abstract class TestCase extends BaseTestCase
         // Tests never touch the network (CLAUDE.md §4).
         Http::preventStrayRequests();
         $this->app->instance(UncompromisedVerifier::class, new FakeUncompromisedVerifier);
+        $this->app->instance(BnrClient::class, new FakeBnrClient);
 
         // Requests come from the SPA's own origin, so Sanctum treats them as stateful (session + cookie).
         $this->withHeader('Referer', 'http://localhost');

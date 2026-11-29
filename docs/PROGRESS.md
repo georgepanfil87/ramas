@@ -5,8 +5,8 @@
 ## Stare curentă
 
 - **Modul:** M2 — Bani, monede, conturi, categorii, tranzacții
-- **Pas:** 1 încheiat (următorul: pasul 2 — Serviciul FX BNR)
-- **Ultimul commit:** vezi `git log` pe `m2/pas-1-money-layer`
+- **Pas:** 2 încheiat (următorul: pasul 3 — Conturi și categorii)
+- **Ultimul commit:** vezi `git log` pe `m2/pas-2-bnr-fx-service`
 
 ## Pași încheiați
 
@@ -19,6 +19,7 @@
 | 2026-11-28 | M1 · Pasul 5 | Router, TanStack Query, client API (CSRF/401/419), ecranele A1–A4, layout mobil + desktop, S1, „În curând” | `feat(m1): frontend shell and auth screens` |
 | 2026-11-29 | M1 · Pasul 6 | BelongsToUser (fail-closed), policy de bază, assertIsolated(), PATCH /settings + S2, CI GitHub Actions | `feat(m1): tenancy base, settings and CI` |
 | 2026-11-29 | M2 · Pasul 1 | Stratul de bani: `Amount` peste brick/money, `MoneyCast`, formatare ro-RO identică PHP/TS, parsare în `money.ts` | `feat(m2): money layer` |
+| 2026-11-29 | M2 · Pasul 2 | `fx_rates`, client BNR (HTTP + fake), parser XML cu `multiplier`, `FxService::rateFor` (selecție, fișier 10 zile/anual, pending, manual, estimat) | `feat(m2): BNR FX service` |
 
 ## Decizii luate în timpul implementării
 
@@ -47,6 +48,8 @@
 - **2026-11-28 · M1/5 (utilizator):** tema luminoasă e implicită și nu mai urmează setarea sistemului; valorile dark rămân în `app.css` pentru comutatorul de temă din S2 (Luminoasă / Întunecată / Ca sistemul).
 - **2026-11-29 · M1/6 (implementare):** S2 salvează la fiecare modificare (mockup-ul nu are buton „Salvează”), cu actualizare optimistă și revenire la eroare; selectoare native afișate ca rânduri; textul de sub „Include ce a rămas…” fără suma „(acum 420,00 lei)”, care vine cu rezumatul de ciclu (M4); eticheta pentru `calendar`: „Luna calendaristică” (din O1); `BelongsToUser` e fail-closed (fără utilizator autentificat nu vede nimic; contextele de sistem folosesc `forUser()`), refuză `user_id` străin la creare și schimbarea lui `user_id`; fallback-ul API răspunde 404 uniform pentru orice metodă HTTP (înainte: 405 pentru non-GET); acțiunile GitHub fixate pe SHA, cu Dependabot.
 - **2026-11-29 · M2/1 (utilizator):** la parsare, un punct urmat de exact 3 cifre (fără virgulă) e separator de mii (`1.234` = 1.234,00; `12.345` = 12.345,00), iar spațiul e acceptat ca separator de mii; valutele se afișează cu simbolul scurt Intl ro-RO (`narrowSymbol`: `€`, `$`, `£`, `Ft`…; codul ISO unde nu există simbol, ex. `CHF`); sunt acceptate doar monedele ISO cu 2 zecimale (JPY, KRW, KWD etc. sunt refuzate).
+- **2026-11-29 · M2/2 (utilizator):** cursul pentru o dată D e final doar când `fx_rates` are, pentru acea valută, un curs datat D sau mai târziu și unul în cele 10 zile până la D; altfel se descarcă fișierul (10 zile dacă D e în ultimele 10 zile, altfel anul lui D, iar la nevoie anul anterior), fiecare fișier cel mult o dată la 30 de minute; monedele acceptate sunt RON + valutele BNR cu 2 zecimale, fără BGN (euro din 2026) — 33 în total; `fx_estimated` se decide după „azi” în `users.timezone`, iar fișierele și cooldown-ul după calendarul BNR (Europe/Bucharest).
+- **2026-11-29 · M2/2 (implementare):** XML invalid = BNR indisponibil; dacă BNR nu poate fi întrebat (acum sau la ultima încercare din cele 30 de minute), rezultatul e `pending` cu cel mai recent curs ≤ D, altfel cu ultimul cunoscut, altfel fără curs; nu se cer fișiere anuale înainte de 2005.
 
 ## M1 · Pasul 1 — Scaffold · 2026-11-28
 - Branch: `m1/pas-1-scaffold` · commit `feat(m1): project scaffold`
@@ -189,6 +192,22 @@
   - harta de simboluri e copiată din ICU; dacă o versiune nouă de Node schimbă un simbol, testul comun pică și arată unde.
 - Întrebări deschise / propuneri de modificare a docs:
   - `docs/domeniu.md` §1: de notat deciziile de parsare (punct + 3 cifre, spațiu) și afișarea cu simbolul scurt; §2/§3: de precizat lista de monede acceptate (BNR, cu 2 zecimale).
+
+## M2 · Pasul 2 — Serviciul FX BNR · 2026-11-29
+- Branch: `m2/pas-2-bnr-fx-service` · commit `feat(m2): BNR FX service`
+- Făcut: tabelul global `fx_rates` (`currency`, `rate_date`, `rate` decimal(18,8) pentru 1 unitate, `source`; unic pe currency + rate_date; CHECK rate > 0) și modelul `FxRate`; `App\Domain\Fx`: `BnrClient` (interfață), `HttpBnrClient` (HTTPS, `BNR_TIMEOUT_SECONDS`, redirecturi doar HTTPS, max. 5 MB), `BnrXmlParser` (aplică `multiplier`, 8 zecimale HALF_UP, doar monedele acceptate, refuză DTD, ignoră zilele din viitor, verifică intervalul), `FxQuote` (coloanele `fx_*`, curs manual validat, `toBase()` = round_half_up(amount_minor × rate)), `FxService::rateFor(currency, D, userTimezone)`; `App\Domain\Money\SupportedCurrencies` (folosit și de `Amount`); `Tests\Fakes\FakeBnrClient`, legat în `TestCase`; fixture-uri XML sintetice în `tests/Fixtures/bnr/`.
+- Teste: 236 Pest, 124 Vitest, toate trec
+- Criterii de acceptare: toate ✅
+  - zi lucrătoare, weekend (ia vinerea), sărbătoare (6 ian. → 5 ian., 4,9750; §9: 49,99 EUR → 24870), HUF cu `multiplier` 100 (0,01274 pe unitate), dată veche (fișier anual; 1 ianuarie → anul anterior), BNR indisponibil (`pending`, cu sau fără ultimul curs): `FxServiceTest` și `BnrXmlParserTest`, pe fixture-urile din `tests/Fixtures/bnr/`;
+  - niciun test nu atinge rețeaua: `FakeBnrClient` în `TestCase`, `Http::preventStrayRequests`, `HttpBnrClientTest` doar cu `Http::fake`.
+- Note din revizie: blocante rezolvate — după descărcarea fișierului de 10 zile, o dată veche nu mai cerea fișierul anual (regula de „final” corectată, test de regresie); o dată din viitor cu BNR căzut pierdea `fx_estimated`; „azi” pentru `fx_estimated` e acum cel din `users.timezone`. Rezolvate și: fără fișiere anuale înainte de 2005 (fără cereri pentru ani arbitrari), redirecturi doar HTTPS, limită de 5 MB, refuz DTD (XXE, „billion laughs”), cursuri în afara `decimal(18,8)` refuzate, upsert într-o tranzacție, orice eroare la descărcare marchează fișierul ca eșuat; fixture-ul §9 pentru 2026-10-01 (EUR 4,9750). Neblocante:
+  - hook-ul de bani semnalează `decimal('rate', 18, 8)`: fals pozitiv, §2 cere acest tip pentru curs;
+  - garanția că un curs manual nu e suprascris la recitire se testează odată cu tranzacțiile (pasul 4);
+  - dacă BNR răspunde, dar nu are niciun curs ≤ D pentru o valută, rezultatul e `pending` cu un curs de după D (interpretare a §2, care vorbește doar de „BNR nu răspunde”);
+  - două cereri simultane în timpul unei descărcări pot primi o clipă rezultatul de dinainte (fără lock pe descărcare);
+  - `BNR_TIMEOUT_SECONDS=5` are valoare în `.env.example` (nu e un secret).
+- Întrebări deschise / propuneri de modificare a docs:
+  - `docs/domeniu.md` §2: regula de „final” pentru cache, pauza de 30 de minute între descărcări, lista de monede (fără BGN) și faptul că `fx_estimated` folosește `users.timezone`.
 
 ## Întrebări deschise
 

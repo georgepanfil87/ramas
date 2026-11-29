@@ -35,4 +35,10 @@ return [
         ],
     ],
 
+    // BNR reference rates (docs/domeniu.md §2): downloaded on demand, cached in fx_rates.
+    'bnr' => [
+        'base_url' => 'https://www.bnr.ro',
+        'timeout' => (int) env('BNR_TIMEOUT_SECONDS', 5),
+    ],
+
 ];

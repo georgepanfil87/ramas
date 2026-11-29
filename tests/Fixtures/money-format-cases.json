@@ -103,12 +103,6 @@
     },
     {
         "minor": 123456,
-        "currency": "BGN",
-        "formatted": "1.234,56 BGN",
-        "note": "BNR currency symbol (generated from Intl)"
-    },
-    {
-        "minor": 123456,
         "currency": "BRL",
         "formatted": "1.234,56 R$",
         "note": "BNR currency symbol (generated from Intl)"

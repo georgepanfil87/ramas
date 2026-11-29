@@ -5,8 +5,8 @@ namespace App\Domain\Money;
 use InvalidArgumentException;
 
 /**
- * Only ISO 4217 currencies with 2 decimal places are supported (M2 step 1 decision):
- * amounts are integer minor units with 2 digits, as in docs/domeniu.md §1.
+ * Only RON and the BNR currencies with 2 decimal places are supported (M2 steps 1–2, SupportedCurrencies):
+ * amounts are integer minor units with 2 digits (docs/domeniu.md §1) convertible at a BNR rate (§2).
  */
 final class UnsupportedCurrency extends InvalidArgumentException
 {
