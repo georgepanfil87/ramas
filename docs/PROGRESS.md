@@ -5,8 +5,8 @@
 ## Stare curentă
 
 - **Modul:** M1
-- **Pas:** 5 încheiat (următorul: pasul 6 — Baza multi-tenant, setările și CI)
-- **Ultimul commit:** vezi `git log` pe `m1/pas-5-frontend-shell`
+- **Pas:** 6 — cod încheiat; **criteriul „CI verde pe un PR de test” se confirmă după push** (apoi M1 e complet; următorul: M2)
+- **Ultimul commit:** vezi `git log` pe `m1/pas-6-tenancy-settings-ci`
 
 ## Pași încheiați
 
@@ -17,6 +17,7 @@
 | 2026-11-28 | M1 · Pasul 3 | render.yaml (Docker, Frankfurt, /up), instrucțiuni Neon + Render în README; deploy confirmat pe Render + Neon | `feat(m1): render blueprint and deploy guide` |
 | 2026-11-28 | M1 · Pasul 4 | Sanctum SPA: register, login, logout, me, verificare email, resetare parolă, throttling, emailuri în română | `feat(m1): authentication backend` |
 | 2026-11-28 | M1 · Pasul 5 | Router, TanStack Query, client API (CSRF/401/419), ecranele A1–A4, layout mobil + desktop, S1, „În curând” | `feat(m1): frontend shell and auth screens` |
+| 2026-11-29 | M1 · Pasul 6 | BelongsToUser (fail-closed), policy de bază, assertIsolated(), PATCH /settings + S2, CI GitHub Actions | `feat(m1): tenancy base, settings and CI` |
 
 ## Decizii luate în timpul implementării
 
@@ -43,6 +44,7 @@
 - **2026-11-28 · M1/5 (implementare):** căile SPA în engleză (`/login`, `/register`, `/verify-email`, `/forgot-password`, `/reset-password/:token`, `/more`, `/legal/terms`, `/legal/privacy`); „Am greșit adresa” → `/register`; pe desktop blocul utilizatorului deschide S1; tema urmează sistemul (înlocuit: vezi decizia „temă luminoasă implicită”); ecranele de auth pe desktop sunt o coloană centrată (mockup-ul are doar varianta de telefon); exporturile din mockup sunt pe planșe, nu per ID.
 - **2026-11-28 · M1/5 (utilizator):** valori dark pentru token-urile secundare: `primary-hover` `#A9C6E5`, `income-subtle` `#1B3226`, `warning-subtle` `#3A2B12` / text `#F0B357`, `badge-neutral` `#2E2B26` / text `#D9D4CA`, `badge-auto` `#1E2C3B` / text `#8FB4DB`, `outline-border` `#3F5468` (decorativ); A3 păstrează emailul în `sessionStorage` și are „Ieși din cont”.
 - **2026-11-28 · M1/5 (utilizator):** tema luminoasă e implicită și nu mai urmează setarea sistemului; valorile dark rămân în `app.css` pentru comutatorul de temă din S2 (Luminoasă / Întunecată / Ca sistemul).
+- **2026-11-29 · M1/6 (implementare):** S2 salvează la fiecare modificare (mockup-ul nu are buton „Salvează”), cu actualizare optimistă și revenire la eroare; selectoare native afișate ca rânduri; textul de sub „Include ce a rămas…” fără suma „(acum 420,00 lei)”, care vine cu rezumatul de ciclu (M4); eticheta pentru `calendar`: „Luna calendaristică” (din O1); `BelongsToUser` e fail-closed (fără utilizator autentificat nu vede nimic; contextele de sistem folosesc `forUser()`), refuză `user_id` străin la creare și schimbarea lui `user_id`; fallback-ul API răspunde 404 uniform pentru orice metodă HTTP (înainte: 405 pentru non-GET); acțiunile GitHub fixate pe SHA, cu Dependabot.
 
 ## M1 · Pasul 1 — Scaffold · 2026-11-28
 - Branch: `m1/pas-1-scaffold` · commit `feat(m1): project scaffold`
@@ -143,6 +145,25 @@
 - Făcut: `App\Support\MailDelivery::attempt()` prinde erorile de transport SMTP la înregistrare, retrimiterea verificării și cererea de resetare a parolei; eroarea se raportează (în log doar `mail.transport_failed` și codul, fără adrese), iar răspunsul rămâne cel normal (201 / 202 neutru); utilizatorul ajunge pe A3 și poate cere retrimiterea după ce SMTP-ul e configurat. README: nota despre SMTP lipsă.
 - Teste: 68 Pest (3 noi în `MailFailureTest`, care pică fără remediere), 32 Vitest, toate trec.
 - De făcut de utilizator: cont la un furnizor SMTP din UE (propunere: Brevo), de preferat cu domeniu propriu, apoi `MAIL_HOST`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS` în Render.
+
+## M1 · Pasul 6 — Baza multi-tenant, setările și CI · 2026-11-29
+- Branch: `m1/pas-6-tenancy-settings-ci` · commit `feat(m1): tenancy base, settings and CI`
+- Făcut: trait `App\Models\Concerns\BelongsToUser` (scope global fail-closed pe utilizatorul autentificat, `user_id` automat și protejat, `forUser()` pentru contexte de sistem); `App\Policies\OwnedByUserPolicy` (resursa altui utilizator → 404); helper `assertIsolated()` în `tests/TestCase.php`, exersat pe modelul de test `tests/Fixtures/Note` (analizat și de Larastan); `PATCH /api/v1/settings` (`salary_day` 1–31, `cycle_mode`, `include_carryover`, `timezone` din lista IANA; actualizare parțială; câmpurile străine ignorate); ecranul S2 (doar secțiunea „Ciclu”) cu componenta shadcn `switch`; fallback-ul API pentru toate metodele; `.github/workflows/ci.yml` (backend: PHP 8.6 + Postgres 17 → Pint, Larastan, Pest; frontend: Node 24 → tsc, ESLint, Vitest, build) și `.github/dependabot.yml`.
+- Teste: 107 Pest, 36 Vitest, toate trec
+- Criterii de acceptare:
+  - ✅ validarea `salary_day` (1–31) și `timezone` (lista IANA): `SettingsTest` (0, 32, −5, „zece”, 10.5; `Europe/Atlantis`, `GMT+2`, `bucharest`, gol);
+  - ✅ testul de izolare pe settings: `SettingsTest` › `isolation` (B nu schimbă setările lui A, nici prin `id`/`user_id` în payload; nu există URL pentru setările altcuiva); plus `BelongsToUserTest` cu `assertIsolated()` pe GET/PATCH/DELETE;
+  - ⏳ CI verde pe un PR de test: pașii din workflow rulați local pe o copie curată (fără `.env` local, `vendor`, `node_modules`) trec ambele job-uri; confirmarea pe GitHub vine după push.
+  - S2 verificat vizual de utilizator în browser.
+- Note din revizie: blocant rezolvat — scope-ul global era permisiv fără utilizator autentificat (acum fail-closed, cu teste). Rezolvate și: `user_id` străin la creare și schimbarea lui `user_id` sunt refuzate; CI cu `persist-credentials: false` și acțiuni fixate pe SHA. Neblocante:
+  - `Intl.supportedValuesOf('timeZone')` poate oferi alias-uri IANA vechi (ex. `Europe/Kiev`) pe care `timezone:all` le refuză (422, valoarea revine);
+  - textul de sub „Include ce a rămas…” simplifică R din domeniu.md §8 (care include și soldurile de deschidere);
+  - scope-ul folosește guard-ul implicit (`web`); acoperă doar Eloquent pe model, nu `DB::table()` sau tabele din `join`; modulele încarcă în continuare resursele prin relația utilizatorului;
+  - `PATCH /settings` nu are throttle (necerut în M1);
+  - două salvări foarte rapide pot afișa o clipă o valoare intermediară (rezultatul final e corect).
+- Întrebări deschise / propuneri de modificare a docs:
+  - fusurile orare: acceptăm și alias-urile IANA (`timezone:all_with_bc` pe server) sau filtrăm lista din browser la cele canonice?
+  - textul de sub „Include ce a rămas din ciclul anterior”: rămâne sau devine „Soldurile și ce a rămas din ciclurile anterioare se adaugă la „Disponibil acum”.”?
 
 ## Întrebări deschise
 

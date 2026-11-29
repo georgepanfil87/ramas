@@ -5,6 +5,7 @@ import { RegisterPage } from '@/features/auth/RegisterPage';
 import { ResetPasswordPage } from '@/features/auth/ResetPasswordPage';
 import { VerifyEmailPage } from '@/features/auth/VerifyEmailPage';
 import { MorePage } from '@/features/settings/MorePage';
+import { SettingsPage } from '@/features/settings/SettingsPage';
 import { ro } from '@/strings/ro';
 import { AppLayout } from './AppLayout';
 import { ComingSoonPage } from './ComingSoonPage';
@@ -32,6 +33,7 @@ export const routes: RouteObject[] = [
         children: [
             ...comingSoonRoutes.map(({ to, label }) => ({ path: to, element: <ComingSoonPage title={label} /> })),
             { path: '/more', element: <MorePage /> },
+            { path: '/settings', element: <SettingsPage /> },
         ],
     },
     { path: '*', element: <Navigate to="/" replace /> },

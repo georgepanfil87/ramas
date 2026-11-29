@@ -9,3 +9,5 @@ parameters:
         - config
         - database
         - routes
+        # User-owned test fixtures: the only users of BelongsToUser until the first module model.
+        - tests/Fixtures

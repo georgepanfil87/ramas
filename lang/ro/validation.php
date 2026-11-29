@@ -56,5 +56,9 @@ return [
         'email' => 'email',
         'password' => 'parolă',
         'token' => 'cod de resetare',
+        'salary_day' => 'ziua salariului',
+        'cycle_mode' => 'tip ciclu',
+        'include_carryover' => 'include ce a rămas din ciclul anterior',
+        'timezone' => 'fus orar',
     ],
 ];
