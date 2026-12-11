@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\AccountController;
 use App\Http\Controllers\Api\V1\Auth\ForgotPasswordController;
 use App\Http\Controllers\Api\V1\Auth\MeController;
 use App\Http\Controllers\Api\V1\Auth\RegisterController;
@@ -7,6 +8,7 @@ use App\Http\Controllers\Api\V1\Auth\ResendVerificationController;
 use App\Http\Controllers\Api\V1\Auth\ResetPasswordController;
 use App\Http\Controllers\Api\V1\Auth\SessionController;
 use App\Http\Controllers\Api\V1\Auth\VerifyEmailController;
+use App\Http\Controllers\Api\V1\CategoryController;
 use App\Http\Controllers\Api\V1\SettingsController;
 use App\Http\Middleware\NoStore;
 use Illuminate\Support\Facades\Route;
@@ -39,6 +41,17 @@ Route::prefix('v1')->name('api.v1.')->middleware(NoStore::class)->group(function
     Route::middleware(['auth:sanctum', 'verified'])->group(function (): void {
         Route::get('auth/me', MeController::class)->name('auth.me');
         Route::patch('settings', [SettingsController::class, 'update'])->name('settings.update');
+
+        // Accounts and categories (M2/3): archived instead of deleted once used.
+        foreach (['accounts' => AccountController::class, 'categories' => CategoryController::class] as $path => $controller) {
+            Route::get($path, [$controller, 'index'])->name("{$path}.index");
+            Route::post($path, [$controller, 'store'])->name("{$path}.store");
+            Route::get("{$path}/{id}", [$controller, 'show'])->name("{$path}.show");
+            Route::patch("{$path}/{id}", [$controller, 'update'])->name("{$path}.update");
+            Route::delete("{$path}/{id}", [$controller, 'destroy'])->name("{$path}.destroy");
+            Route::post("{$path}/{id}/archive", [$controller, 'archive'])->name("{$path}.archive");
+            Route::post("{$path}/{id}/restore", [$controller, 'restore'])->name("{$path}.restore");
+        }
     });
 });
 

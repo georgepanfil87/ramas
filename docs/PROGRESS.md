@@ -5,8 +5,8 @@
 ## Stare curentă
 
 - **Modul:** M2 — Bani, monede, conturi, categorii, tranzacții
-- **Pas:** 2 încheiat (următorul: pasul 3 — Conturi și categorii)
-- **Ultimul commit:** vezi `git log` pe `m2/pas-2-bnr-fx-service`
+- **Pas:** 3 încheiat (următorul: pasul 4 — API-ul de tranzacții)
+- **Ultimul commit:** vezi `git log` pe `m2/pas-3-accounts-categories`
 
 ## Pași încheiați
 
@@ -20,6 +20,7 @@
 | 2026-11-29 | M1 · Pasul 6 | BelongsToUser (fail-closed), policy de bază, assertIsolated(), PATCH /settings + S2, CI GitHub Actions | `feat(m1): tenancy base, settings and CI` |
 | 2026-11-29 | M2 · Pasul 1 | Stratul de bani: `Amount` peste brick/money, `MoneyCast`, formatare ro-RO identică PHP/TS, parsare în `money.ts` | `feat(m2): money layer` |
 | 2026-11-29 | M2 · Pasul 2 | `fx_rates`, client BNR (HTTP + fake), parser XML cu `multiplier`, `FxService::rateFor` (selecție, fișier 10 zile/anual, pending, manual, estimat) | `feat(m2): BNR FX service` |
+| 2026-12-11 | M2 · Pasul 3 | API conturi + categorii (arhivare în loc de ștergere), categorii implicite la înregistrare, ecranele S3 și S4 | `feat(m2): accounts and categories` |
 
 ## Decizii luate în timpul implementării
 
@@ -50,6 +51,8 @@
 - **2026-11-29 · M2/1 (utilizator):** la parsare, un punct urmat de exact 3 cifre (fără virgulă) e separator de mii (`1.234` = 1.234,00; `12.345` = 12.345,00), iar spațiul e acceptat ca separator de mii; valutele se afișează cu simbolul scurt Intl ro-RO (`narrowSymbol`: `€`, `$`, `£`, `Ft`…; codul ISO unde nu există simbol, ex. `CHF`); sunt acceptate doar monedele ISO cu 2 zecimale (JPY, KRW, KWD etc. sunt refuzate).
 - **2026-11-29 · M2/2 (utilizator):** cursul pentru o dată D e final doar când `fx_rates` are, pentru acea valută, un curs datat D sau mai târziu și unul în cele 10 zile până la D; altfel se descarcă fișierul (10 zile dacă D e în ultimele 10 zile, altfel anul lui D, iar la nevoie anul anterior), fiecare fișier cel mult o dată la 30 de minute; monedele acceptate sunt RON + valutele BNR cu 2 zecimale, fără BGN (euro din 2026) — 33 în total; `fx_estimated` se decide după „azi” în `users.timezone`, iar fișierele și cooldown-ul după calendarul BNR (Europe/Bucharest).
 - **2026-11-29 · M2/2 (implementare):** XML invalid = BNR indisponibil; dacă BNR nu poate fi întrebat (acum sau la ultima încercare din cele 30 de minute), rezultatul e `pending` cu cel mai recent curs ≤ D, altfel cu ultimul cunoscut, altfel fără curs; nu se cer fișiere anuale înainte de 2005.
+- **2026-12-11 · M2/3 (utilizator):** categoriile implicite au exact numele din domeniu.md §3 (mockup-ul S4 e ilustrativ); „Sold actual” la creare = `opening_balance_minor`, cu `opening_date` = azi în `users.timezone`, doar afișat la editare (echivalentul în lei și totalul vin în pasul 6); soldul de deschidere poate fi 0 sau pozitiv, nu negativ; regula „moneda nu se mai schimbă după tranzacții” verifică tabelul `transactions` dacă există (testată cu un tabel de test până la pasul 4); iconițele și culorile categoriilor implicite sunt propuse de Claude Code (paleta mockup-ului S4).
+- **2026-12-11 · M2/3 (implementare):** tipul unei categorii nu se schimbă după creare; DELETE doar pentru resursele nefolosite (409 altfel); la schimbarea monedei unui cont fără tranzacții, cifrele soldului rămân aceleași în noua monedă; categoriile implicite apar în ordine alfabetică.
 
 ## M1 · Pasul 1 — Scaffold · 2026-11-28
 - Branch: `m1/pas-1-scaffold` · commit `feat(m1): project scaffold`
@@ -208,6 +211,23 @@
   - `BNR_TIMEOUT_SECONDS=5` are valoare în `.env.example` (nu e un secret).
 - Întrebări deschise / propuneri de modificare a docs:
   - `docs/domeniu.md` §2: regula de „final” pentru cache, pauza de 30 de minute între descărcări, lista de monede (fără BGN) și faptul că `fx_estimated` folosește `users.timezone`.
+
+## M2 · Pasul 3 — Conturi și categorii · 2026-12-11
+- Branch: `m2/pas-3-accounts-categories` · commit `feat(m2): accounts and categories` (plus `fix(m1): keep the SPA session on GET requests`)
+- Făcut: tabelele `accounts` (tip CHECK, sold ≥ 0) și `categories` (tip CHECK, nume unic pe tip fără diferență de majuscule), cu ULID și `user_id` cascade; modelele `Account` și `Category` (`BelongsToUser`, `MoneyCast` pe sold), politicile lor (404 pentru alt utilizator); endpoint-uri `/api/v1/accounts` și `/api/v1/categories`: listare (active; `?with_archived=1`; `?kind=` la categorii), creare, afișare, editare, ștergere doar dacă nu e folosită (409), arhivare, restaurare; `App\Support\ResourceUsage` (folosire verificată pe tabelele care referă contul sau categoria, pe măsură ce apar); categoriile implicite din §3 create la înregistrare, în aceeași tranzacție cu utilizatorul, plus o migrație de date pentru utilizatorii existenți; ecranele S3 (listă cu stări încărcare/gol/eroare, formular cont, arhivare, ștergere cu confirmare) și S4 (file Venituri/Cheltuieli, formular cu iconiță și culoare, „Arhivate” cu „Restaurează”); `parseToMinor(…, { allowZero })` pentru solduri; listele de monede, iconițe și culori sincronizate PHP/TS prin teste.
+- Teste: 294 Pest, 143 Vitest, toate trec
+- Criterii de acceptare: toate ✅
+  - moneda blocată după tranzacții, cu eroare clară: `AccountsTest` › „refuses to change the currency once the account has transactions” (cont sursă și destinație), plus `currency_locked` în UI;
+  - arhivatele nu apar în selectoare, dar apar în istoric: `AccountsTest` și `CategoriesTest` › „lists only active … for selectors”, „lists archived … when asked”, „still shows an archived … by id”;
+  - teste de izolare: `assertIsolated` pe show, update, delete, archive și restore pentru ambele resurse, plus listare, `user_id` injectat și nume duplicate între utilizatori.
+  - S3 și S4 verificate în browser (Chrome headless, 390 și 1440 px), fără erori 401 după login.
+- Note din revizie: blocant rezolvat — lipseau testele 401/403 pentru categorii. Rezolvate și: verificările de nume unic și încărcarea categoriei în Form Requests trec explicit prin utilizator; cererile simultane cu același nume de categorie dau 422 (nu 500); ID-urile din URL sunt codate în calea API; soldul și data lui nu mai sunt atribuibile în masă; mesajul pentru un cont folosit e generic („Contul e folosit…”). Neblocante:
+  - `ResourceUsage` face câteva interogări pe fiecare element din liste (N+1, inclusiv `Schema::hasTable`); de optimizat în pasul 4 sau 6;
+  - din pasul 4 (și M3), Form Requests trebuie să verifice că `account_id`, `counter_account_id` și `category_id` aparțin utilizatorului;
+  - migrația de date pentru categoriile implicite folosește lista din cod (se schimbă dacă lista se schimbă);
+  - endpoint-urile autentificate nu au o limită de rată generală.
+- Întrebări deschise / propuneri de modificare a docs:
+  - `docs/domeniu.md` §1: soldul de deschidere al unui cont poate fi 0 (excepție de la „sumele stocate sunt pozitive”); §3: lista de iconițe și culori și faptul că tipul categoriei e fix.
 
 ## Întrebări deschise
 

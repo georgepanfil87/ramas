@@ -1,5 +1,9 @@
 import { createBrowserRouter, Navigate, type RouteObject } from 'react-router';
+import { AccountFormPage } from '@/features/accounts/AccountFormPage';
+import { AccountsPage } from '@/features/accounts/AccountsPage';
 import { ForgotPasswordPage } from '@/features/auth/ForgotPasswordPage';
+import { CategoriesPage } from '@/features/categories/CategoriesPage';
+import { CategoryFormPage } from '@/features/categories/CategoryFormPage';
 import { LoginPage } from '@/features/auth/LoginPage';
 import { RegisterPage } from '@/features/auth/RegisterPage';
 import { ResetPasswordPage } from '@/features/auth/ResetPasswordPage';
@@ -34,6 +38,12 @@ export const routes: RouteObject[] = [
             ...comingSoonRoutes.map(({ to, label }) => ({ path: to, element: <ComingSoonPage title={label} /> })),
             { path: '/more', element: <MorePage /> },
             { path: '/settings', element: <SettingsPage /> },
+            { path: '/accounts', element: <AccountsPage /> },
+            { path: '/accounts/new', element: <AccountFormPage /> },
+            { path: '/accounts/:id', element: <AccountFormPage /> },
+            { path: '/categories', element: <CategoriesPage /> },
+            { path: '/categories/new', element: <CategoryFormPage /> },
+            { path: '/categories/:id', element: <CategoryFormPage /> },
         ],
     },
     { path: '*', element: <Navigate to="/" replace /> },

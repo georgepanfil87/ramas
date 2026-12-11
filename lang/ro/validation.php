@@ -60,5 +60,11 @@ return [
         'cycle_mode' => 'tip ciclu',
         'include_carryover' => 'include ce a rămas din ciclul anterior',
         'timezone' => 'fus orar',
+        'type' => 'tip',
+        'kind' => 'tip',
+        'currency' => 'monedă',
+        'opening_balance_minor' => 'sold actual',
+        'icon' => 'iconiță',
+        'color' => 'culoare',
     ],
 ];

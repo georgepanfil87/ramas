@@ -48,6 +48,20 @@ describe('parseToMinor', () => {
     });
 });
 
+describe('parseToMinor with allowZero (balances)', () => {
+    it.each([
+        ['0', 0],
+        ['0,00', 0],
+        ['212,40', 21240],
+    ])('accepts %s → %i', (input, minor) => {
+        expect(parseToMinor(input, { allowZero: true })).toBe(minor);
+    });
+
+    it.each(['-5', 'abc', '12,345', ''])('still rejects %s', (input) => {
+        expect(parseToMinor(input, { allowZero: true })).toBeNull();
+    });
+});
+
 describe('formatMoney', () => {
     it.each(cases)('$minor $currency → $formatted ($note)', ({ minor, currency, formatted }) => {
         expect(formatMoney(minor, currency)).toBe(formatted);
