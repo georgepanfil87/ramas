@@ -510,6 +510,42 @@ describe('list', function () {
             ->and(listIds('?q=nimic'))->toBe([]);
     });
 
+    it('summarises the whole filtered set: confirmed and planned counts, confirmed expenses in lei', function () {
+        actingAs($this->user)->getJson('/api/v1/transactions?per_page=1')
+            ->assertOk()
+            ->assertJsonPath('meta.summary', [
+                'confirmed_count' => 4,
+                'planned_count' => 1,
+                // Kaufland 230,45 + Booking 49,99 € (248,70 lei) = 479,15 lei; the planned Altex and the transfer are not spent.
+                'spent' => ['amount_minor' => 47915, 'currency' => 'RON', 'formatted' => "479,15\u{00A0}lei"],
+            ]);
+
+        actingAs($this->user)->getJson('/api/v1/transactions?kind=income')
+            ->assertJsonPath('meta.summary.confirmed_count', 1)
+            ->assertJsonPath('meta.summary.planned_count', 0)
+            ->assertJsonPath('meta.summary.spent.amount_minor', 0);
+    });
+
+    it('totals each day on the page in lei: confirmed income minus expenses, transfers left out', function () {
+        actingAs($this->user)->getJson('/api/v1/transactions')
+            ->assertOk()
+            ->assertJsonPath('meta.day_totals', [
+                ['date' => '2027-01-09', 'total' => ['amount_minor' => -23045, 'currency' => 'RON', 'formatted' => "-230,45\u{00A0}lei"]],
+                ['date' => '2027-01-08', 'total' => ['amount_minor' => 650000, 'currency' => 'RON', 'formatted' => "6.500,00\u{00A0}lei"]],
+                ['date' => '2027-01-06', 'total' => ['amount_minor' => -24870, 'currency' => 'RON', 'formatted' => "-248,70\u{00A0}lei"]],
+            ]);
+    });
+
+    it('totals the whole day even when the page shows only part of it', function () {
+        createTransaction(expense(['amount_minor' => 1000, 'merchant' => 'Covrigi']));
+
+        // Page 1: Altex (15th, planned) and Covrigi (9th); Kaufland (9th) is on page 2.
+        actingAs($this->user)->getJson('/api/v1/transactions?per_page=2')
+            ->assertJsonPath('meta.day_totals', [
+                ['date' => '2027-01-09', 'total' => ['amount_minor' => -24045, 'currency' => 'RON', 'formatted' => "-240,45\u{00A0}lei"]],
+            ]);
+    });
+
     it('validates the filters', function (string $query, string $field) {
         actingAs($this->user)->getJson('/api/v1/transactions'.$query)->assertUnprocessable()->assertJsonValidationErrors($field);
     })->with([
@@ -561,11 +597,22 @@ describe('isolation', function () {
     });
 
     it('never lists another user\'s transactions, even when filtering by their account', function () {
-        createTransaction(expense());
         $intruder = User::factory()->create();
+        // The intruder's own expense, on the same day as A's: their totals must hold only it.
+        Transaction::factory()->create(['user_id' => $intruder->id, 'occurred_on' => '2027-01-09', 'amount_minor' => 1000]);
+        createTransaction(expense());
 
-        actingAs($intruder)->getJson('/api/v1/transactions')->assertOk()->assertJsonPath('meta.total', 0);
-        actingAs($intruder)->getJson("/api/v1/transactions?account_id={$this->card->id}")->assertOk()->assertJsonPath('meta.total', 0);
+        actingAs($intruder)->getJson('/api/v1/transactions')
+            ->assertOk()
+            ->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('meta.summary.confirmed_count', 1)
+            ->assertJsonPath('meta.summary.spent.amount_minor', 1000)
+            ->assertJsonPath('meta.day_totals.0.total.amount_minor', -1000);
+        actingAs($intruder)->getJson("/api/v1/transactions?account_id={$this->card->id}")
+            ->assertOk()
+            ->assertJsonPath('meta.total', 0)
+            ->assertJsonPath('meta.summary.confirmed_count', 0)
+            ->assertJsonPath('meta.day_totals', []);
     });
 
     it('refuses another user\'s accounts and categories, exactly like missing ones', function (string $field) {

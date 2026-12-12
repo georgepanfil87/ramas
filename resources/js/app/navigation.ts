@@ -11,7 +11,7 @@ export interface MobileNavItem extends NavItem {
     primary?: boolean;
 }
 
-/** Mobile bottom bar: 5 destinations, "Adaugă" in the middle (docs/design/tokens.md, mockup S1/D). */
+/** Mobile bottom bar: 5 destinations, "Adaugă" in the middle (docs/design/tokens.md, mockup S1/D); it opens T2. */
 export const mobileNav: MobileNavItem[] = [
     { to: '/', label: ro.nav.home, icon: House },
     { to: '/transactions', label: ro.nav.transactions, icon: List },
@@ -55,8 +55,6 @@ export const moreMenu: NavItem[][] = [
 /** Routes inside the protected layout that have no screen yet: they render "În curând". */
 export const comingSoonRoutes: NavItem[] = [
     { to: '/', label: ro.nav.home },
-    { to: '/transactions', label: ro.nav.transactions },
-    { to: '/add', label: ro.nav.add },
     { to: '/inbox', label: ro.nav.inbox },
     { to: '/debts', label: ro.nav.debts },
     { to: '/forecast', label: ro.nav.forecast },

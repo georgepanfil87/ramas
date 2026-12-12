@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\V1\Auth\ResetPasswordController;
 use App\Http\Controllers\Api\V1\Auth\SessionController;
 use App\Http\Controllers\Api\V1\Auth\VerifyEmailController;
 use App\Http\Controllers\Api\V1\CategoryController;
+use App\Http\Controllers\Api\V1\FxRateController;
 use App\Http\Controllers\Api\V1\SettingsController;
 use App\Http\Controllers\Api\V1\TransactionController;
 use App\Http\Middleware\NoStore;
@@ -60,6 +61,9 @@ Route::prefix('v1')->name('api.v1.')->middleware(NoStore::class)->group(function
         Route::get('transactions/{id}', [TransactionController::class, 'show'])->name('transactions.show');
         Route::patch('transactions/{id}', [TransactionController::class, 'update'])->name('transactions.update');
         Route::delete('transactions/{id}', [TransactionController::class, 'destroy'])->name('transactions.destroy');
+
+        // The rate a transaction would get (M2/5: T4 prefills the received amount).
+        Route::get('fx/rate', FxRateController::class)->name('fx.rate');
     });
 });
 

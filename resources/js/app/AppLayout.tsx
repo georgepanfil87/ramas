@@ -2,6 +2,7 @@ import { NavLink, Outlet, useOutletContext } from 'react-router';
 import { Logo } from '@/components/Logo';
 import { Button } from '@/components/ui/button';
 import type { User } from '@/features/auth/types';
+import { TransactionSheetProvider, useTransactionSheet } from '@/features/transactions/TransactionSheet';
 import { cn } from '@/lib/utils';
 import { ro } from '@/strings/ro';
 import { desktopNav, mobileNav } from './navigation';
@@ -13,11 +14,21 @@ import { UserAvatar } from './UserAvatar';
  */
 export function AppLayout({ user }: { user: User }) {
     return (
+        <TransactionSheetProvider user={user}>
+            <Layout user={user} />
+        </TransactionSheetProvider>
+    );
+}
+
+function Layout({ user }: { user: User }) {
+    const sheet = useTransactionSheet();
+
+    return (
         <div className="min-h-dvh bg-background lg:grid lg:grid-cols-[248px_1fr]">
             <aside className="sticky top-0 hidden h-dvh flex-col border-r border-border bg-card/40 px-4 pt-7 pb-5 lg:flex">
                 <Logo className="mb-7 px-2" />
-                <Button asChild className="mb-5 w-full">
-                    <NavLink to="/add">{ro.nav.addLong}</NavLink>
+                <Button type="button" className="mb-5 w-full" onClick={sheet.openNew}>
+                    {ro.nav.addLong}
                 </Button>
                 <nav aria-label={ro.nav.main} className="flex flex-col gap-1">
                     {desktopNav.map((item) => (
@@ -68,13 +79,14 @@ export function AppLayout({ user }: { user: User }) {
                     {mobileNav.map(({ to, label, icon: Icon, primary }) => (
                         <li key={to} className="flex flex-1 justify-center">
                             {primary ? (
-                                <NavLink
-                                    to={to}
+                                <button
+                                    type="button"
                                     aria-label={label}
+                                    onClick={sheet.openNew}
                                     className="flex size-[52px] items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm hover:bg-primary-hover"
                                 >
                                     <Icon className="size-6" aria-hidden />
-                                </NavLink>
+                                </button>
                             ) : (
                                 <NavLink
                                     to={to}
