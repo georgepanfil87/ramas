@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\EnsureEmailIsVerified;
 use Illuminate\Auth\AuthenticationException;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -43,6 +44,14 @@ return Application::configure(basePath: dirname(__DIR__))
         // SMTP errors often quote the recipient address: log only a code (CLAUDE.md §6).
         $exceptions->report(function (TransportExceptionInterface $e): false {
             Log::error('mail.transport_failed', ['exception' => $e::class, 'code' => $e->getCode()]);
+
+            return false;
+        });
+
+        // Postgres errors may quote the failing row ("Failing row contains ..."): log only the SQLSTATE
+        // (CLAUDE.md §6). Bindings are masked as well (config/database.php).
+        $exceptions->report(function (QueryException $e): false {
+            Log::error('db.query_failed', ['sqlstate' => $e->getCode()]);
 
             return false;
         });

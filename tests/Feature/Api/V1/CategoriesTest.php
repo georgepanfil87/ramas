@@ -1,11 +1,10 @@
 <?php
 
 use App\Models\Category;
+use App\Models\Transaction;
 use App\Models\User;
 use App\Support\CategoryAppearance;
 use App\Support\DefaultCategories;
-use Illuminate\Support\Str;
-use Tests\Fixtures\TransactionsTable;
 
 use function Pest\Laravel\actingAs;
 
@@ -156,11 +155,7 @@ describe('list, archive and delete', function () {
     });
 
     it('never deletes a used category: archive it instead', function () {
-        TransactionsTable::insert([
-            'user_id' => $this->user->id,
-            'account_id' => strtolower((string) Str::ulid()),
-            'category_id' => $this->food->id,
-        ]);
+        Transaction::factory()->create(['user_id' => $this->user->id, 'category_id' => $this->food->id]);
 
         actingAs($this->user)
             ->deleteJson("/api/v1/categories/{$this->food->id}")

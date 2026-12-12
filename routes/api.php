@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\V1\Auth\SessionController;
 use App\Http\Controllers\Api\V1\Auth\VerifyEmailController;
 use App\Http\Controllers\Api\V1\CategoryController;
 use App\Http\Controllers\Api\V1\SettingsController;
+use App\Http\Controllers\Api\V1\TransactionController;
 use App\Http\Middleware\NoStore;
 use Illuminate\Support\Facades\Route;
 
@@ -52,6 +53,13 @@ Route::prefix('v1')->name('api.v1.')->middleware(NoStore::class)->group(function
             Route::post("{$path}/{id}/archive", [$controller, 'archive'])->name("{$path}.archive");
             Route::post("{$path}/{id}/restore", [$controller, 'restore'])->name("{$path}.restore");
         }
+
+        // Transactions (M2/4): income, expense and transfer; FX at save time (docs/domeniu.md §2).
+        Route::get('transactions', [TransactionController::class, 'index'])->name('transactions.index');
+        Route::post('transactions', [TransactionController::class, 'store'])->name('transactions.store');
+        Route::get('transactions/{id}', [TransactionController::class, 'show'])->name('transactions.show');
+        Route::patch('transactions/{id}', [TransactionController::class, 'update'])->name('transactions.update');
+        Route::delete('transactions/{id}', [TransactionController::class, 'destroy'])->name('transactions.destroy');
     });
 });
 
