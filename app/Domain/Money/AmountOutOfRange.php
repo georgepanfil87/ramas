@@ -11,8 +11,12 @@ use Throwable;
  */
 final class AmountOutOfRange extends OverflowException
 {
+    /**
+     * The cause is not chained: brick/math overflow messages quote the computed value, and loggers print
+     * previous exceptions too. `$previous` is accepted for the call sites and dropped on purpose.
+     */
     public static function create(?Throwable $previous = null): self
     {
-        return new self('Amount is out of the supported range.', 0, $previous);
+        return new self('Amount is out of the supported range.');
     }
 }

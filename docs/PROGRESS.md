@@ -5,8 +5,8 @@
 ## Stare curentă
 
 - **Modul:** M2 — Bani, monede, conturi, categorii, tranzacții
-- **Pas:** 3 încheiat (următorul: pasul 4 — API-ul de tranzacții)
-- **Ultimul commit:** vezi `git log` pe `m2/pas-3-accounts-categories`
+- **Pas:** 4 încheiat (următorul: pasul 5 — UI-ul de tranzacții)
+- **Ultimul commit:** vezi `git log` pe `m2/pas-4-transactions-api`
 
 ## Pași încheiați
 
@@ -21,6 +21,7 @@
 | 2026-11-29 | M2 · Pasul 1 | Stratul de bani: `Amount` peste brick/money, `MoneyCast`, formatare ro-RO identică PHP/TS, parsare în `money.ts` | `feat(m2): money layer` |
 | 2026-11-29 | M2 · Pasul 2 | `fx_rates`, client BNR (HTTP + fake), parser XML cu `multiplier`, `FxService::rateFor` (selecție, fișier 10 zile/anual, pending, manual, estimat) | `feat(m2): BNR FX service` |
 | 2026-12-11 | M2 · Pasul 3 | API conturi + categorii (arhivare în loc de ștergere), categorii implicite la înregistrare, ecranele S3 și S4 | `feat(m2): accounts and categories` |
+| 2026-12-12 | M2 · Pasul 4 | API tranzacții (venit, cheltuială, transfer între monede), conversie FX la salvare, curs manual, reîncercare pending, filtre, paginare | `feat(m2): transactions API` |
 
 ## Decizii luate în timpul implementării
 
@@ -53,6 +54,8 @@
 - **2026-11-29 · M2/2 (implementare):** XML invalid = BNR indisponibil; dacă BNR nu poate fi întrebat (acum sau la ultima încercare din cele 30 de minute), rezultatul e `pending` cu cel mai recent curs ≤ D, altfel cu ultimul cunoscut, altfel fără curs; nu se cer fișiere anuale înainte de 2005.
 - **2026-12-11 · M2/3 (utilizator):** categoriile implicite au exact numele din domeniu.md §3 (mockup-ul S4 e ilustrativ); „Sold actual” la creare = `opening_balance_minor`, cu `opening_date` = azi în `users.timezone`, doar afișat la editare (echivalentul în lei și totalul vin în pasul 6); soldul de deschidere poate fi 0 sau pozitiv, nu negativ; regula „moneda nu se mai schimbă după tranzacții” verifică tabelul `transactions` dacă există (testată cu un tabel de test până la pasul 4); iconițele și culorile categoriilor implicite sunt propuse de Claude Code (paleta mockup-ului S4).
 - **2026-12-11 · M2/3 (implementare):** tipul unei categorii nu se schimbă după creare; DELETE doar pentru resursele nefolosite (409 altfel); la schimbarea monedei unui cont fără tranzacții, cifrele soldului rămân aceleași în noua monedă; categoriile implicite apar în ordine alfabetică.
+- **2026-12-12 · M2/4 (utilizator):** `counter_amount_minor` e opțional: la aceeași monedă e egal cu suma trimisă, altfel e valoarea trimisă sau conversia BNR din data transferului (prin RON, HALF_UP o singură dată); status-ul unei tranzacții manuale vine din dată (după azi în `users.timezone` → `planned`, altfel `confirmed`); căutarea `q` acoperă descrierea, comerciantul și nota (fără diferență de majuscule) plus suma exactă, dacă textul e o sumă (ca în mockup-ul T1); conversiile `pending` se reîncearcă la citire (listă și detaliu), iar cursul manual (`fx_rate`) intră în acest pas.
+- **2026-12-12 · M2/4 (implementare):** tipul unei tranzacții nu se schimbă la editare; categoria e obligatorie în API la venit/cheltuială (coloana rămâne nullable pentru importuri); data între 2005-01-01 și 2099-12-31; o tranzacție nouă nu poate folosi un cont sau o categorie arhivată, dar la editare poate păstra contul sau categoria existentă; `fx_rate: null` la editare revine la BNR; suma primită trimisă de utilizator se păstrează cât timp suma, data și conturile nu se schimbă; cu un curs `pending`, suma primită nu se calculează (422, utilizatorul o introduce); cursul manual are cel mult 5 cifre întregi și 8 zecimale; erorile SQL se loghează doar cu SQLSTATE (binding-urile sunt mascate), iar textele libere trebuie să fie UTF-8 valid, fără caractere de control.
 
 ## M1 · Pasul 1 — Scaffold · 2026-11-28
 - Branch: `m1/pas-1-scaffold` · commit `feat(m1): project scaffold`
@@ -228,6 +231,40 @@
   - endpoint-urile autentificate nu au o limită de rată generală.
 - Întrebări deschise / propuneri de modificare a docs:
   - `docs/domeniu.md` §1: soldul de deschidere al unui cont poate fi 0 (excepție de la „sumele stocate sunt pozitive”); §3: lista de iconițe și culori și faptul că tipul categoriei e fix.
+
+## M2 · Pasul 4 — API-ul de tranzacții · 2026-12-12
+- Branch: `m2/pas-4-transactions-api` · commit `feat(m2): transactions API`
+- Făcut:
+  - tabelul `transactions` cu toate coloanele din §3, CHECK-uri (tipuri, sume > 0, transfer: două conturi diferite, sumă primită, fără categorie; cel mult o legătură recurență/rată), indexurile de idempotență și de performanță;
+  - modelul `Transaction` (`BelongsToUser`, `MoneyCast`), `TransactionPolicy`, factory;
+  - `TransactionConverter` (`app/Domain/Fx`): cotația BNR sau manuală și suma primită între monede; `AmountParser` (`app/Domain/Money`), geamănul PHP al `parseToMinor`;
+  - `TransactionWriter`: moneda din cont, status din dată, FX la salvare, suma primită, reîncercarea `pending` la citire;
+  - endpoint-uri `/api/v1/transactions`: listare cu filtre (perioadă, cont sursă sau destinație, categorie, tip, status, `q`) și paginare (50, max. 100), creare, afișare, editare parțială, ștergere;
+  - regula `PlainText`; mascarea binding-urilor SQL și raportarea `QueryException` doar cu SQLSTATE;
+  - `AmountOutOfRange` nu mai înlănțuie excepția brick/math (mesajul ei conține valoarea);
+  - `tests/Fixtures/TransactionsTable.php` eliminat, testele de conturi și categorii folosesc tranzacții reale.
+- Teste: 404 Pest, 143 Vitest, toate trec
+- Criterii de acceptare: toate ✅
+  - validare: `TransactionsTest` › „checks the fields, with Romanian messages” (categorie de alt tip, fără categorie, transfer cu categorie, același cont, fără cont destinație) și „validates the whole transaction after a partial edit”;
+  - §9: `TransactionsTest` › „converts 49,99 EUR from 2027-01-06 at 4,9750 into 24870”;
+  - izolare: `assertIsolated` pe GET, PATCH și DELETE; listare și filtre cu ID-urile altui utilizator; contul, contul destinație și categoria altui utilizator dau 422 la creare și la editare; `user_id` din payload ignorat.
+- Note din revizie: blocante rezolvate:
+  - suma primită a unui transfer se calcula cu un curs `pending` (vechi) și nu se mai corecta; acum dă 422 și cere suma;
+  - erorile SQL puteau scrie în log sume și descrieri; acum binding-urile sunt mascate, se loghează doar SQLSTATE-ul, iar textele care nu sunt UTF-8 valid sau conțin caractere de control dau 422;
+  - un curs manual uriaș dădea 500 și o sumă în log; acum cursul e plafonat, depășirea dă 422 și excepția nu mai conține valoarea.
+
+  Neblocante:
+  - o tranzacție manuală viitoare rămâne `planned` + `fx_estimated` după ce data trece (se recalculează doar la editare); de tratat în M3 (materializare) și M4 (confirmare), inclusiv pentru `source = manual`;
+  - un transfer viitor între monede are suma primită calculată cu cursul estimat, fără recalculare la confirmare;
+  - `amount_base_minor` poate fi 0 (o sumă mică în valută rotunjită la 0 lei), abatere minoră de la §1 („sume pozitive”);
+  - factory-ul de tranzacții presupune RON (`fx_rate = 1`); pentru conturi în valută trebuie o stare dedicată;
+  - endpoint-urile autentificate tot nu au o limită de rată generală; acum un GET pe tranzacții poate declanșa apeluri BNR (limitate la un fișier la 30 de minute, cu memoizare pe request);
+  - căutarea nu ignoră diacriticele (ar cere extensia `unaccent`);
+  - `ResourceUsage` face încă N+1 în listele de conturi și categorii (pasul 6).
+- Întrebări deschise / propuneri de modificare a docs:
+  - `docs/domeniu.md` §3: indexul unic e pe (`recurring_rule_id`, `occurred_on`), dar §4 („Mutarea datei”) cere `scheduled_on`; de aliniat înainte de M3;
+  - `docs/domeniu.md` §9: „cursul fixture EUR e 4,9750 pentru 2027-01-06” e cursul din 2027-01-05 (Bobotează nu are publicare BNR); rezultatul 24870 nu se schimbă;
+  - `docs/domeniu.md` §1: `amount_base_minor` poate fi 0; §2: cum se stabilește status-ul tranzacțiilor manuale și suma primită la transferuri (deciziile de mai sus).
 
 ## Întrebări deschise
 

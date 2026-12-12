@@ -1,9 +1,9 @@
 <?php
 
 use App\Models\Account;
+use App\Models\Transaction;
 use App\Models\User;
 use Carbon\CarbonImmutable;
-use Tests\Fixtures\TransactionsTable;
 
 use function Pest\Laravel\actingAs;
 
@@ -138,11 +138,13 @@ describe('update and the currency rule', function () {
 
     it('refuses to change the currency once the account has transactions, with a clear error', function (string $column) {
         $other = Account::factory()->for($this->user)->create();
-        TransactionsTable::insert([
-            'user_id' => $this->user->id,
-            'account_id' => $column === 'account_id' ? $this->account->id : $other->id,
-            'counter_account_id' => $column === 'counter_account_id' ? $this->account->id : null,
-        ]);
+        $column === 'account_id'
+            ? Transaction::factory()->create(['user_id' => $this->user->id, 'account_id' => $this->account->id])
+            : Transaction::factory()->transfer()->create([
+                'user_id' => $this->user->id,
+                'account_id' => $other->id,
+                'counter_account_id' => $this->account->id,
+            ]);
 
         actingAs($this->user)
             ->patchJson("/api/v1/accounts/{$this->account->id}", ['currency' => 'EUR'])
@@ -173,7 +175,7 @@ describe('delete', function () {
 
     it('refuses to delete an account with transactions: archive it instead', function () {
         $account = Account::factory()->for($this->user)->create();
-        TransactionsTable::insert(['user_id' => $this->user->id, 'account_id' => $account->id]);
+        Transaction::factory()->create(['user_id' => $this->user->id, 'account_id' => $account->id]);
 
         actingAs($this->user)
             ->deleteJson("/api/v1/accounts/{$account->id}")

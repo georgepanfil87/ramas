@@ -97,6 +97,8 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => env('DB_SSLMODE', 'prefer'),
+            // SQL errors must not quote amounts or descriptions (CLAUDE.md §6).
+            'mask_bindings_in_exception_messages' => true,
             // Neon can be asleep: fail fast instead of hanging (docs/arhitectura.md §2).
             'options' => extension_loaded('pdo_pgsql') ? [PDO::ATTR_TIMEOUT => 10] : [],
         ],
