@@ -5,8 +5,8 @@
 ## Stare curentă
 
 - **Modul:** M2 — Bani, monede, conturi, categorii, tranzacții
-- **Pas:** 4 încheiat (următorul: pasul 5 — UI-ul de tranzacții)
-- **Ultimul commit:** vezi `git log` pe `m2/pas-4-transactions-api`
+- **Pas:** 5 încheiat (următorul: pasul 6 — soldurile conturilor)
+- **Ultimul commit:** vezi `git log` pe `m2/pas-5-transactions-ui`
 
 ## Pași încheiați
 
@@ -22,6 +22,7 @@
 | 2026-11-29 | M2 · Pasul 2 | `fx_rates`, client BNR (HTTP + fake), parser XML cu `multiplier`, `FxService::rateFor` (selecție, fișier 10 zile/anual, pending, manual, estimat) | `feat(m2): BNR FX service` |
 | 2026-12-11 | M2 · Pasul 3 | API conturi + categorii (arhivare în loc de ștergere), categorii implicite la înregistrare, ecranele S3 și S4 | `feat(m2): accounts and categories` |
 | 2026-12-12 | M2 · Pasul 4 | API tranzacții (venit, cheltuială, transfer între monede), conversie FX la salvare, curs manual, reîncercare pending, filtre, paginare | `feat(m2): transactions API` |
+| 2026-12-12 | M2 · Pasul 5 | Ecranele T1 (listă, filtre, desktop), T2 (bottom sheet), T3 (detaliu, ștergere), T4 (transfer între monede); `GET /fx/rate`; totaluri în `meta` | `feat(m2): transactions UI` |
 
 ## Decizii luate în timpul implementării
 
@@ -56,6 +57,8 @@
 - **2026-12-11 · M2/3 (implementare):** tipul unei categorii nu se schimbă după creare; DELETE doar pentru resursele nefolosite (409 altfel); la schimbarea monedei unui cont fără tranzacții, cifrele soldului rămân aceleași în noua monedă; categoriile implicite apar în ordine alfabetică.
 - **2026-12-12 · M2/4 (utilizator):** `counter_amount_minor` e opțional: la aceeași monedă e egal cu suma trimisă, altfel e valoarea trimisă sau conversia BNR din data transferului (prin RON, HALF_UP o singură dată); status-ul unei tranzacții manuale vine din dată (după azi în `users.timezone` → `planned`, altfel `confirmed`); căutarea `q` acoperă descrierea, comerciantul și nota (fără diferență de majuscule) plus suma exactă, dacă textul e o sumă (ca în mockup-ul T1); conversiile `pending` se reîncearcă la citire (listă și detaliu), iar cursul manual (`fx_rate`) intră în acest pas.
 - **2026-12-12 · M2/4 (implementare):** tipul unei tranzacții nu se schimbă la editare; categoria e obligatorie în API la venit/cheltuială (coloana rămâne nullable pentru importuri); data între 2005-01-01 și 2099-12-31; o tranzacție nouă nu poate folosi un cont sau o categorie arhivată, dar la editare poate păstra contul sau categoria existentă; `fx_rate: null` la editare revine la BNR; suma primită trimisă de utilizator se păstrează cât timp suma, data și conturile nu se schimbă; cu un curs `pending`, suma primită nu se calculează (422, utilizatorul o introduce); cursul manual are cel mult 5 cifre întregi și 8 zecimale; erorile SQL se loghează doar cu SQLSTATE (binding-urile sunt mascate), iar textele libere trebuie să fie UTF-8 valid, fără caractere de control.
+- **2026-12-12 · M2/5 (utilizator):** componentele shadcn dialog, sheet și tabs aprobate; în T2, moneda de lângă sumă e eticheta contului ales (nu un selector); `GET /transactions` are `meta.summary` (confirmate, planificate, cheltuit = cheltuielile confirmate în lei, pe tot setul filtrat) și `meta.day_totals` (pentru zilele din pagină: venituri confirmate minus cheltuieli confirmate în lei, pe ziua întreagă, fără transferuri); `GET /api/v1/fx/rate` pentru precompletarea sumei primite în T4.
+- **2026-12-12 · M2/5 (implementare):** contul implicit = ultimul folosit, ținut în `localStorage` (doar ID-ul contului, per utilizator); grid-ul T2 arată primele 7 categorii în ordinea din S4, plus „Toate”; filtrul „Perioadă”: toată perioada (implicit), luna aceasta, luna trecută, interval ales; filtrele și căutarea stau în URL; tabelul desktop e sortat doar după dată; T3 arată data cursului folosit (ex. 5 ian pentru o tranzacție de Bobotează), nu data tranzacției ca în mockup; „Scanează bon” lipsește (M5); suma primită se trimite doar dacă e scrisă de utilizator (altfel o calculează serverul cu aceleași cursuri); ＋ și „+ Adaugă” deschid sheet-ul, iar `/add` redirecționează spre listă cu sheet-ul deschis; pachetul `cn` adăugat automat de shadcn a fost scos.
 
 ## M1 · Pasul 1 — Scaffold · 2026-11-28
 - Branch: `m1/pas-1-scaffold` · commit `feat(m1): project scaffold`
@@ -265,6 +268,32 @@
   - `docs/domeniu.md` §3: indexul unic e pe (`recurring_rule_id`, `occurred_on`), dar §4 („Mutarea datei”) cere `scheduled_on`; de aliniat înainte de M3;
   - `docs/domeniu.md` §9: „cursul fixture EUR e 4,9750 pentru 2027-01-06” e cursul din 2027-01-05 (Bobotează nu are publicare BNR); rezultatul 24870 nu se schimbă;
   - `docs/domeniu.md` §1: `amount_base_minor` poate fi 0; §2: cum se stabilește status-ul tranzacțiilor manuale și suma primită la transferuri (deciziile de mai sus).
+
+## M2 · Pasul 5 — UI-ul de tranzacții · 2026-12-12
+- Branch: `m2/pas-5-transactions-ui` · commit `feat(m2): transactions UI`
+- Făcut:
+  - **T1:** listă grupată pe zile cu totalul zilei, grupuri „Urmează” cu contur punctat, căutare, filtre-chip (Perioadă, Cont, Categorie, Tip), „Încarcă mai multe”; pe desktop, tabel cu secțiunile Planificat/Confirmat și rezumat; stările de încărcare (skeleton), gol, fără rezultate, eroare; mod întunecat;
+  - **T2:** bottom sheet de pe ＋, cu tab-urile Cheltuială/Venit/Transfer, suma primul câmp (`inputmode="decimal"`), grid de categorii, cont, dată, comerciant sau descriere, notă;
+  - **T3:** detaliu, cu echivalentul în lei și cursul (BNR, manual, estimat, provizoriu sau lipsă), editare în același sheet (tipul blocat), ștergere cu dialog de confirmare;
+  - **T4:** transfer, iar la monede diferite suma primită e precompletată cu cursul BNR și poate fi modificată;
+  - **backend:** `GET /api/v1/fx/rate`, plus `meta.summary` și `meta.day_totals` pe listă;
+  - **frontend comun:** `lib/dates.ts` („azi” în `users.timezone`, etichete `date-fns` ro), `lib/fx.ts` (conversie pe BigInt, identică cu serverul, și formatarea cursului); componentele dialog, sheet, tabs; `date-fns`.
+- Teste: 418 Pest, 181 Vitest, toate trec
+- Criterii de acceptare: toate ✅
+  - ≤ 4 tap-uri: `transactions.test.tsx` › „saves an expense in 2 taps after the amount: category, Salvează”;
+  - stările goală și de încărcare: „shows the skeleton while loading”, „shows the empty state, which opens T2”, plus capturi la 390 px;
+  - T3, echivalentul în lei și cursul: „shows the RON equivalent and the rate of a foreign-currency transaction” și `format.test.ts` › „T3 rate line”.
+  - Verificat vizual în Chrome headless (T1 mobil și dark, T2, T4, T3 cu dialogul, T1 desktop la 1440 px), pe baza de test cu date sintetice; consola fără erori.
+- Note din revizie: niciun blocant. Rezolvate: testul de izolare pentru `summary`/`day_totals` are acum date ale intrusului în aceeași zi; o sumă primită care s-ar rotunji la 0 nu se mai precompletează. Neblocante:
+  - `GET /fx/rate` (și restul API-ului autentificat) nu are o limită de rată proprie; descărcările BNR sunt limitate la un fișier la 30 de minute;
+  - căutarea `q` stă în URL (istoricul browserului, logurile de acces ale proxy-ului), ca și în API-ul din pasul 4; de decis dacă rămâne doar în starea componentei;
+  - totalul zilei și „cheltuit” respectă filtrele active (ex. cu `kind=expense`, ziua arată doar cheltuielile);
+  - cheltuielile în valută fără niciun curs (`pending`, `amount_base_minor` null) intră ca 0 în „cheltuit” și în totalul zilei, fără semnalare în UI;
+  - la editarea unui transfer între monede cu curs manual pe sursă, precompletarea din T4 folosește cursul BNR, iar serverul cursul manual.
+- Întrebări deschise / propuneri de modificare a docs:
+  - mockup T3: „curs BNR 4,9750 din 6 ian 2027” afișează data tranzacției; UI-ul afișează data cursului (5 ian). De confirmat;
+  - mockup T2: ordinea categoriilor din grid diferă (S4 alfabetic față de ordinea din mockup);
+  - `docs/arhitectura.md` §3: componentele shadcn dialog, sheet și tabs.
 
 ## Întrebări deschise
 

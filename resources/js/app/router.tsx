@@ -10,6 +10,9 @@ import { ResetPasswordPage } from '@/features/auth/ResetPasswordPage';
 import { VerifyEmailPage } from '@/features/auth/VerifyEmailPage';
 import { MorePage } from '@/features/settings/MorePage';
 import { SettingsPage } from '@/features/settings/SettingsPage';
+import { AddTransactionRoute } from '@/features/transactions/AddTransactionRoute';
+import { TransactionDetailPage } from '@/features/transactions/TransactionDetailPage';
+import { TransactionsPage } from '@/features/transactions/TransactionsPage';
 import { ro } from '@/strings/ro';
 import { AppLayout } from './AppLayout';
 import { ComingSoonPage } from './ComingSoonPage';
@@ -36,6 +39,9 @@ export const routes: RouteObject[] = [
         element: <RequireVerifiedUser>{(user) => <AppLayout user={user} />}</RequireVerifiedUser>,
         children: [
             ...comingSoonRoutes.map(({ to, label }) => ({ path: to, element: <ComingSoonPage title={label} /> })),
+            { path: '/transactions', element: <TransactionsPage /> },
+            { path: '/transactions/:id', element: <TransactionDetailPage /> },
+            { path: '/add', element: <AddTransactionRoute /> },
             { path: '/more', element: <MorePage /> },
             { path: '/settings', element: <SettingsPage /> },
             { path: '/accounts', element: <AccountsPage /> },

@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domain\Money\Amount;
 use App\Domain\Money\AmountParser;
+use App\Domain\Money\SupportedCurrencies;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Transactions\IndexTransactionsRequest;
 use App\Http\Requests\Transactions\StoreTransactionRequest;
@@ -12,6 +14,7 @@ use App\Models\Transaction;
 use App\Models\User;
 use App\Support\TransactionWriter;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -29,23 +32,21 @@ class TransactionController extends Controller
 
     public function __construct(private readonly TransactionWriter $writer) {}
 
-    /** Newest first, filtered (T1), paginated. */
+    /**
+     * Newest first, filtered (T1), paginated. `meta` also carries (M2/5 decision):
+     * - `summary`: over the whole filtered set — confirmed and planned counts, and the confirmed expenses in
+     *   lei ("cheltuit", T1 desktop);
+     * - `day_totals`: for each day on this page, the net in lei of the whole day's confirmed income and
+     *   expenses (transfers move money between own accounts and are left out).
+     * Amounts still pending without any rate count as 0 until converted.
+     */
     public function index(IndexTransactionsRequest $request): AnonymousResourceCollection
     {
         $user = $this->user($request);
         $filters = $request->validated();
 
-        $page = $user->transactions()
+        $page = $this->filtered($user, $filters)
             ->with(self::RELATIONS)
-            ->when($filters['from'] ?? null, fn (Builder $query, string $from) => $query->whereDate('occurred_on', '>=', $from))
-            ->when($filters['to'] ?? null, fn (Builder $query, string $to) => $query->whereDate('occurred_on', '<=', $to))
-            ->when($filters['account_id'] ?? null, fn (Builder $query, string $id) => $query->where(
-                fn (Builder $where) => $where->where('account_id', strtolower($id))->orWhere('counter_account_id', strtolower($id)),
-            ))
-            ->when($filters['category_id'] ?? null, fn (Builder $query, string $id) => $query->where('category_id', strtolower($id)))
-            ->when($filters['kind'] ?? null, fn (Builder $query, string $kind) => $query->where('kind', $kind))
-            ->when($filters['status'] ?? null, fn (Builder $query, string $status) => $query->where('status', $status))
-            ->when(trim((string) ($filters['q'] ?? '')), fn (Builder $query, string $text) => $this->search($query, $text))
             ->orderByDesc('occurred_on')
             ->orderByDesc('created_at')
             ->orderByDesc('id')
@@ -54,7 +55,77 @@ class TransactionController extends Controller
 
         $this->writer->retryPending($user, $page->items());
 
-        return TransactionResource::collection($page);
+        $days = collect($page->items())->map(fn (Transaction $t) => $t->occurred_on->toDateString())->unique()->values();
+
+        return TransactionResource::collection($page)->additional(['meta' => [
+            'summary' => $this->summary($user, $filters),
+            'day_totals' => $this->dayTotals($user, $filters, array_values($days->all())),
+        ]]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $filters
+     * @return HasMany<Transaction, User>
+     */
+    private function filtered(User $user, array $filters): HasMany
+    {
+        return $user->transactions()
+            ->when($filters['from'] ?? null, fn (Builder $query, string $from) => $query->whereDate('occurred_on', '>=', $from))
+            ->when($filters['to'] ?? null, fn (Builder $query, string $to) => $query->whereDate('occurred_on', '<=', $to))
+            ->when($filters['account_id'] ?? null, fn (Builder $query, string $id) => $query->where(
+                fn (Builder $where) => $where->where('account_id', strtolower($id))->orWhere('counter_account_id', strtolower($id)),
+            ))
+            ->when($filters['category_id'] ?? null, fn (Builder $query, string $id) => $query->where('category_id', strtolower($id)))
+            ->when($filters['kind'] ?? null, fn (Builder $query, string $kind) => $query->where('kind', $kind))
+            ->when($filters['status'] ?? null, fn (Builder $query, string $status) => $query->where('status', $status))
+            ->when(trim((string) ($filters['q'] ?? '')), fn (Builder $query, string $text) => $this->search($query, $text));
+    }
+
+    /**
+     * @param  array<string, mixed>  $filters
+     * @return array{confirmed_count: int, planned_count: int, spent: array{amount_minor: int, currency: string, formatted: string}}
+     */
+    private function summary(User $user, array $filters): array
+    {
+        $row = $this->filtered($user, $filters)
+            ->toBase()
+            ->selectRaw("count(*) filter (where status = 'confirmed') as confirmed_count")
+            ->selectRaw("count(*) filter (where status = 'planned') as planned_count")
+            ->selectRaw("coalesce(sum(amount_base_minor) filter (where status = 'confirmed' and kind = 'expense'), 0) as spent_minor")
+            ->first();
+
+        return [
+            'confirmed_count' => (int) ($row->confirmed_count ?? 0),
+            'planned_count' => (int) ($row->planned_count ?? 0),
+            'spent' => Amount::ofMinor((int) ($row->spent_minor ?? 0), SupportedCurrencies::BASE)->toArray(),
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $filters
+     * @param  list<string>  $days
+     * @return list<array{date: string, total: array{amount_minor: int, currency: string, formatted: string}}>
+     */
+    private function dayTotals(User $user, array $filters, array $days): array
+    {
+        if ($days === []) {
+            return [];
+        }
+
+        $totals = $this->filtered($user, $filters)
+            ->toBase()
+            ->where('status', 'confirmed')
+            ->whereIn('kind', ['income', 'expense'])
+            ->whereIn('occurred_on', $days)
+            ->groupBy('occurred_on')
+            ->selectRaw('occurred_on::text as day')
+            ->selectRaw("coalesce(sum(case when kind = 'income' then amount_base_minor else -amount_base_minor end), 0) as net_minor")
+            ->pluck('net_minor', 'day');
+
+        return array_values(array_map(fn (string $day) => [
+            'date' => $day,
+            'total' => Amount::ofMinor((int) ($totals[$day] ?? 0), SupportedCurrencies::BASE)->toArray(),
+        ], array_filter($days, fn (string $day) => isset($totals[$day]))));
     }
 
     public function store(StoreTransactionRequest $request): JsonResponse
