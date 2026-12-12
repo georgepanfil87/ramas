@@ -178,6 +178,16 @@ export const ro = {
         deleteHint: 'Contul nu are tranzacții, deci poate fi șters definitiv.',
         notFound: 'Contul nu există sau nu mai e disponibil.',
         invalidBalance: 'Scrie soldul, de exemplu 1.234,56.',
+        noRate: 'fără curs BNR încă',
+        // "Total ≈ 12.839,05 lei · curs BNR 4,9750"
+        total: (amount: string, rates: string, pending: boolean, incomplete: boolean) =>
+            [
+                `Total ≈ ${amount}`,
+                rates ? `${pending ? 'curs provizoriu' : 'curs BNR'} ${rates}` : null,
+                incomplete ? 'fără conturile care nu au încă curs BNR' : null,
+            ]
+                .filter(Boolean)
+                .join(' · '),
     },
 
     categories: {

@@ -5,8 +5,8 @@
 ## Stare curentă
 
 - **Modul:** M2 — Bani, monede, conturi, categorii, tranzacții
-- **Pas:** 5 încheiat (următorul: pasul 6 — soldurile conturilor)
-- **Ultimul commit:** vezi `git log` pe `m2/pas-5-transactions-ui`
+- **Pas:** 6 încheiat — toți pașii M2 sunt gata (următorul: Demo M2, apoi M3)
+- **Ultimul commit:** vezi `git log` pe `m2/pas-6-account-balances`
 
 ## Pași încheiați
 
@@ -23,6 +23,7 @@
 | 2026-12-11 | M2 · Pasul 3 | API conturi + categorii (arhivare în loc de ștergere), categorii implicite la înregistrare, ecranele S3 și S4 | `feat(m2): accounts and categories` |
 | 2026-12-12 | M2 · Pasul 4 | API tranzacții (venit, cheltuială, transfer între monede), conversie FX la salvare, curs manual, reîncercare pending, filtre, paginare | `feat(m2): transactions API` |
 | 2026-12-12 | M2 · Pasul 5 | Ecranele T1 (listă, filtre, desktop), T2 (bottom sheet), T3 (detaliu, ștergere), T4 (transfer între monede); `GET /fx/rate`; totaluri în `meta` | `feat(m2): transactions UI` |
+| 2026-12-12 | M2 · Pasul 6 | Soldurile conturilor într-o singură interogare (deschidere + confirmate după `opening_date`), echivalentul în lei la ultimul curs BNR, totalul în S3 | `feat(m2): account balances` |
 
 ## Decizii luate în timpul implementării
 
@@ -59,6 +60,8 @@
 - **2026-12-12 · M2/4 (implementare):** tipul unei tranzacții nu se schimbă la editare; categoria e obligatorie în API la venit/cheltuială (coloana rămâne nullable pentru importuri); data între 2005-01-01 și 2099-12-31; o tranzacție nouă nu poate folosi un cont sau o categorie arhivată, dar la editare poate păstra contul sau categoria existentă; `fx_rate: null` la editare revine la BNR; suma primită trimisă de utilizator se păstrează cât timp suma, data și conturile nu se schimbă; cu un curs `pending`, suma primită nu se calculează (422, utilizatorul o introduce); cursul manual are cel mult 5 cifre întregi și 8 zecimale; erorile SQL se loghează doar cu SQLSTATE (binding-urile sunt mascate), iar textele libere trebuie să fie UTF-8 valid, fără caractere de control.
 - **2026-12-12 · M2/5 (utilizator):** componentele shadcn dialog, sheet și tabs aprobate; în T2, moneda de lângă sumă e eticheta contului ales (nu un selector); `GET /transactions` are `meta.summary` (confirmate, planificate, cheltuit = cheltuielile confirmate în lei, pe tot setul filtrat) și `meta.day_totals` (pentru zilele din pagină: venituri confirmate minus cheltuieli confirmate în lei, pe ziua întreagă, fără transferuri); `GET /api/v1/fx/rate` pentru precompletarea sumei primite în T4.
 - **2026-12-12 · M2/5 (implementare):** contul implicit = ultimul folosit, ținut în `localStorage` (doar ID-ul contului, per utilizator); grid-ul T2 arată primele 7 categorii în ordinea din S4, plus „Toate”; filtrul „Perioadă”: toată perioada (implicit), luna aceasta, luna trecută, interval ales; filtrele și căutarea stau în URL; tabelul desktop e sortat doar după dată; T3 arată data cursului folosit (ex. 5 ian pentru o tranzacție de Bobotează), nu data tranzacției ca în mockup; „Scanează bon” lipsește (M5); suma primită se trimite doar dacă e scrisă de utilizator (altfel o calculează serverul cu aceleași cursuri); ＋ și „+ Adaugă” deschid sheet-ul, iar `/add` redirecționează spre listă cu sheet-ul deschis; pachetul `cn` adăugat automat de shadcn a fost scos.
+- **2026-12-12 · M2/6 (utilizator):** soldul unui cont = sold de deschidere + tranzacțiile confirmate cu `occurred_on` strict după `opening_date` (cele din ziua creării sau de dinainte sunt deja incluse în „Sold actual”).
+- **2026-12-12 · M2/6 (implementare):** echivalentul în lei folosește cursul BNR de azi (în `users.timezone`), cerut o dată pe monedă; totalul din S3 cuprinde conturile active, inclusiv economiile (ca în mockup), fără cele arhivate; `meta.total.complete = false` când un sold în valută nu are încă niciun curs; soldul negativ apare cu formatul serverului („-360,00 lei”), fără roșu.
 
 ## M1 · Pasul 1 — Scaffold · 2026-11-28
 - Branch: `m1/pas-1-scaffold` · commit `feat(m1): project scaffold`
@@ -294,6 +297,28 @@
   - mockup T3: „curs BNR 4,9750 din 6 ian 2027” afișează data tranzacției; UI-ul afișează data cursului (5 ian). De confirmat;
   - mockup T2: ordinea categoriilor din grid diferă (S4 alfabetic față de ordinea din mockup);
   - `docs/arhitectura.md` §3: componentele shadcn dialog, sheet și tabs.
+
+## M2 · Pasul 6 — Soldurile conturilor · 2026-12-12
+- Branch: `m2/pas-6-account-balances` · commit `feat(m2): account balances`
+- Făcut:
+  - `App\Domain\Money\AccountBalances`: o interogare agregată pentru toate conturile utilizatorului (deschidere + venituri − cheltuieli − transferuri trimise + transferuri primite în moneda destinației, doar `confirmed`, doar după `opening_date`, filtrat pe `user_id` în ambele tabele);
+  - `App\Domain\Fx\LatestRates`: ultimul curs BNR pe monedă, o dată pe request;
+  - `GET /accounts` (și show, store, update, archive, restore): `balance`, `balance_base`, `balance_fx`, iar în listă `meta.total` (suma conturilor active în lei, cursurile folosite, `complete`);
+  - S3: soldul în moneda contului, „≈ … lei” pentru valută, „Total ≈ … lei · curs BNR …” sub listă; „Sold actual” din formularul de editare arată soldul calculat.
+- Teste: 427 Pest, 182 Vitest, toate trec
+- Criterii de acceptare: toate ✅
+  - transferuri între monede: `AccountBalancesTest` › „moves a transfer between currencies with the amount sent and the amount received”;
+  - o singură interogare: `AccountBalancesTest` › „computes every balance in one aggregated query” (8 conturi, exact 1 query în log);
+  - plus: planificate și sărite excluse, granița `opening_date`, sold negativ, echivalent în lei și total (49,99 € × 4,9801 = 248,96 lei), total incomplet fără curs, izolare (inclusiv rândurile altui utilizator pe ambele ramuri ale interogării);
+  - S3 verificat în Chrome headless la 390 px, pe baza de test, cu date sintetice.
+- Note din revizie: niciun blocant. Rezolvate: testul de izolare acoperă și ramura transferului primit; totalul din datele mock ale testului de frontend; textul pentru totalul incomplet. Neblocante:
+  - GET /accounts poate aștepta descărcarea BNR (cel mult o dată la 30 de minute, timeout 5 s) când cursul de azi nu e încă final;
+  - `AccountResource` folosește soldul de deschidere dacă un apel viitor uită `withBalances` (azi toate trec prin el);
+  - `currency_locked` și `deletable` (`ResourceUsage`) fac încă câteva interogări pe cont;
+  - consecință a deciziei M2/6: un cont creat azi nu-și mișcă soldul cu tranzacțiile din aceeași zi; Demo M2 trebuie rulat cu tranzacții de după ziua creării conturilor.
+- Întrebări deschise / propuneri de modificare a docs:
+  - `docs/domeniu.md` §3 sau M2 pasul 6: regula „doar tranzacțiile de după `opening_date`”;
+  - `docs/domeniu.md` §8: R adună toate tranzacțiile confirmate de dinainte de `start`, fără filtrul pe `opening_date`; de decis înainte de M4 dacă R aplică aceeași regulă (altfel soldurile din S3 și R pot diverge).
 
 ## Întrebări deschise
 

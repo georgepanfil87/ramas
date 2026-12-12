@@ -14,6 +14,9 @@ const revolut: Account = {
     currency: 'EUR',
     opening_balance: { amount_minor: 21240, currency: 'EUR', formatted: '212,40 €' },
     opening_date: '2027-01-14',
+    balance: { amount_minor: 21240, currency: 'EUR', formatted: '212,40 €' },
+    balance_base: { amount_minor: 105669, currency: 'RON', formatted: '1.056,69 lei' },
+    balance_fx: { rate: '4.97500000', rate_date: '2027-01-14', status: 'ok' },
     archived_at: null,
     currency_locked: true,
     deletable: false,
@@ -109,6 +112,14 @@ describe('S3 edit account', () => {
     });
 });
 
+function totalOf(formatted: string) {
+    return {
+        amount: { amount_minor: 0, currency: 'RON', formatted },
+        complete: true,
+        rates: [{ currency: 'EUR', rate: '4.97500000', rate_date: '2027-01-14', status: 'ok' }],
+    };
+}
+
 describe('S3 list', () => {
     it('lists active accounts and the archived ones apart, with the server-formatted balance', async () => {
         fetchMock.mockResolvedValueOnce(
@@ -117,6 +128,7 @@ describe('S3 list', () => {
                     revolut,
                     { ...revolut, id: '01jold', name: 'Cont vechi', archived_at: '2027-01-10T10:00:00+00:00' },
                 ],
+                meta: { total: totalOf('1.056,69 lei') },
             }),
         );
         renderRoute('/accounts', <AccountsPage />);
@@ -129,8 +141,29 @@ describe('S3 list', () => {
         expect(screen.getByRole('button', { name: 'Restaurează' })).toBeTruthy();
     });
 
+    it('shows the RON equivalent of a foreign balance and the total at the BNR rate (mockup S3)', async () => {
+        const card = {
+            ...revolut,
+            id: '01jcard',
+            name: 'Card salariu',
+            currency: 'RON',
+            balance: { amount_minor: 310236, currency: 'RON', formatted: '3.102,36 lei' },
+            balance_base: { amount_minor: 310236, currency: 'RON', formatted: '3.102,36 lei' },
+            balance_fx: null,
+        };
+        fetchMock.mockResolvedValueOnce(
+            jsonResponse(200, { data: [card, revolut], meta: { total: totalOf('4.159,05 lei') } }),
+        );
+        renderRoute('/accounts', <AccountsPage />);
+
+        // Testing Library normalizes the page text (U+00A0 → space).
+        expect(await screen.findByText('≈ 1.056,69 lei')).toBeTruthy();
+        expect(screen.getByText('3.102,36 lei')).toBeTruthy();
+        expect(screen.getByText('Total ≈ 4.159,05 lei · curs BNR 4,9750')).toBeTruthy();
+    });
+
     it('shows the empty state', async () => {
-        fetchMock.mockResolvedValueOnce(jsonResponse(200, { data: [] }));
+        fetchMock.mockResolvedValueOnce(jsonResponse(200, { data: [], meta: { total: totalOf('0,00 lei') } }));
         renderRoute('/accounts', <AccountsPage />);
 
         expect(

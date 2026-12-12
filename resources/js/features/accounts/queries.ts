@@ -14,6 +14,11 @@ export interface Account {
     currency: string;
     opening_balance: MoneyJson;
     opening_date: string;
+    /** Opening balance + confirmed flows after opening_date, in the account's currency (M2/6). */
+    balance: MoneyJson;
+    /** The balance in RON at the latest BNR rate; null while a foreign rate is missing. */
+    balance_base: MoneyJson | null;
+    balance_fx: { rate: string | null; rate_date: string | null; status: 'ok' | 'pending' } | null;
     archived_at: string | null;
     currency_locked: boolean;
     deletable: boolean;
@@ -36,6 +41,20 @@ export function useAccounts({ withArchived = false }: { withArchived?: boolean }
         queryKey: [...accountsKey, { withArchived }],
         queryFn: async () =>
             (await api.get<{ data: Account[] }>(`/accounts${withArchived ? '?with_archived=1' : ''}`)).data,
+    });
+}
+
+export interface AccountsTotal {
+    amount: MoneyJson;
+    complete: boolean;
+    rates: { currency: string; rate: string | null; rate_date: string | null; status: 'ok' | 'pending' }[];
+}
+
+/** S3: every account with its balance, plus the total of the active ones in RON. */
+export function useAccountsOverview() {
+    return useQuery({
+        queryKey: [...accountsKey, 'overview'],
+        queryFn: () => api.get<{ data: Account[]; meta: { total: AccountsTotal } }>('/accounts?with_archived=1'),
     });
 }
 

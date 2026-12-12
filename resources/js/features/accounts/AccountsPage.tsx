@@ -2,7 +2,8 @@ import { Link } from 'react-router';
 import { ErrorState, PageHeader, RowCard, SectionLabel, SkeletonRows } from '@/components/PageHeader';
 import { Button } from '@/components/ui/button';
 import { ro } from '@/strings/ro';
-import { useAccounts, useArchiveAccount, type Account } from './queries';
+import { formatRate } from '@/lib/fx';
+import { useAccountsOverview, useArchiveAccount, type Account, type AccountsTotal } from './queries';
 
 function AccountRow({ account }: { account: Account }) {
     return (
@@ -16,15 +17,31 @@ function AccountRow({ account }: { account: Account }) {
                     {ro.accounts.types[account.type]} · {account.currency}
                 </span>
             </span>
-            {/* Until M2/6 the balance is the opening balance (no transactions yet). The RON equivalent and the total come with M2/6. */}
-            <span className="shrink-0 text-[15px] font-semibold tabular-nums">{account.opening_balance.formatted}</span>
+            <span className="flex shrink-0 flex-col items-end">
+                <span className="text-[15px] font-semibold tabular-nums">{account.balance.formatted}</span>
+                {account.currency !== 'RON' ? (
+                    <span className="text-[13px] leading-[18px] text-muted-foreground tabular-nums">
+                        {account.balance_base ? `≈ ${account.balance_base.formatted}` : ro.accounts.noRate}
+                    </span>
+                ) : null}
+            </span>
         </Link>
     );
 }
 
+/** "Total ≈ 12.839,05 lei · curs BNR 4,9750" (mockup S3). */
+export function totalLine(total: AccountsTotal): string {
+    const rates = total.rates
+        .filter((r) => r.rate !== null)
+        .map((r) => (total.rates.length > 1 ? `${r.currency} ${formatRate(r.rate ?? '')}` : formatRate(r.rate ?? '')));
+    const pending = total.rates.some((r) => r.status === 'pending');
+    return ro.accounts.total(total.amount.formatted, rates.join(', '), pending, !total.complete);
+}
+
 /** S3 Conturi — list. */
 export function AccountsPage() {
-    const accounts = useAccounts({ withArchived: true });
+    const overview = useAccountsOverview();
+    const accounts = { ...overview, data: overview.data?.data };
     const archive = useArchiveAccount();
 
     const active = accounts.data?.filter((a) => a.archived_at === null) ?? [];
@@ -60,11 +77,18 @@ export function AccountsPage() {
             ) : null}
 
             {active.length > 0 ? (
-                <RowCard>
-                    {active.map((account) => (
-                        <AccountRow key={account.id} account={account} />
-                    ))}
-                </RowCard>
+                <>
+                    <RowCard>
+                        {active.map((account) => (
+                            <AccountRow key={account.id} account={account} />
+                        ))}
+                    </RowCard>
+                    {overview.data ? (
+                        <p className="mt-2 px-1 text-right text-[13px] leading-[18px] text-muted-foreground tabular-nums">
+                            {totalLine(overview.data.meta.total)}
+                        </p>
+                    ) : null}
+                </>
             ) : null}
 
             {archived.length > 0 ? (

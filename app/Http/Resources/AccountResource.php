@@ -24,8 +24,16 @@ class AccountResource extends JsonResource
             'name' => $this->name,
             'type' => $this->type,
             'currency' => $this->currency,
-            // Until M2/6 the balance is the opening balance: there are no transactions yet.
             'opening_balance' => $this->opening_balance->toArray(),
+            // M2/6: opening balance + confirmed flows after opening_date (AccountBalances), and its RON
+            // equivalent at the latest BNR rate (null for RON accounts' rate, or without any rate).
+            'balance' => ($this->currentBalance ?? $this->opening_balance)->toArray(),
+            'balance_base' => $this->currentBalanceBase?->toArray(),
+            'balance_fx' => $this->currentBalanceQuote === null ? null : [
+                'rate' => $this->currentBalanceQuote->rate,
+                'rate_date' => $this->currentBalanceQuote->rateDate?->toDateString(),
+                'status' => $this->currentBalanceQuote->status,
+            ],
             'opening_date' => $this->opening_date->toDateString(),
             'archived_at' => $this->archived_at?->toIso8601String(),
             'currency_locked' => $hasTransactions,

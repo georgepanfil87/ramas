@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Domain\Fx\FxQuote;
 use App\Domain\Money\Amount;
 use App\Domain\Money\MoneyCast;
 use App\Models\Concerns\BelongsToUser;
@@ -31,6 +32,16 @@ class Account extends Model
     use BelongsToUser, HasFactory, HasUlids;
 
     public const TYPES = ['cash', 'current', 'credit_card', 'savings'];
+
+    /**
+     * Computed for responses (AccountController::withBalances), never stored: the balance in the account's
+     * currency, its RON equivalent at the latest rate, and that rate.
+     */
+    public ?Amount $currentBalance = null;
+
+    public ?Amount $currentBalanceBase = null;
+
+    public ?FxQuote $currentBalanceQuote = null;
 
     /** The balance and its date are set explicitly at creation, never mass-assigned. */
     protected $fillable = ['name', 'type'];

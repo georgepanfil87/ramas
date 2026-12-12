@@ -187,9 +187,7 @@ function AccountForm({ account }: { account?: Account }) {
                         <span className="text-[16px] leading-6 text-muted-foreground">
                             {ro.accounts.fields.balance}
                         </span>
-                        <span className="text-[16px] font-semibold tabular-nums">
-                            {account.opening_balance.formatted}
-                        </span>
+                        <span className="text-[16px] font-semibold tabular-nums">{account.balance.formatted}</span>
                     </div>
                 ) : (
                     <TextRow label={ro.accounts.fields.balance} error={errors.balance?.message}>
