@@ -63,8 +63,6 @@ export const comingSoonRoutes: NavItem[] = [
     { to: '/reports', label: ro.nav.reports },
     { to: '/import', label: ro.more.import },
     { to: '/recurring', label: ro.nav.recurring },
-    { to: '/accounts', label: ro.more.accounts },
-    { to: '/categories', label: ro.more.categories },
     { to: '/rules', label: ro.more.rules },
     { to: '/privacy', label: ro.more.privacy },
 ];

@@ -21,10 +21,11 @@ const MAX_INPUT_LENGTH = 32;
  *
  * Accepted: `1234,56`, `1.234,56`, `1 234,56`, `1234.56`, `1234`, `1.234` (= 1.234,00: a dot followed by
  * exactly 3 digits is a thousands separator), `12.345`, `0,50`.
+ * `allowZero`: accept 0 (balances); amounts of transactions never are (default).
  * Rejected (null): more than 2 decimals (`12,345`, `1.2345`), negative or signed values, zero, text,
  * mixed or misplaced separators (`1,234.56`, `12.34.56`), empty input.
  */
-export function parseToMinor(input: string): number | null {
+export function parseToMinor(input: string, options: { allowZero?: boolean } = {}): number | null {
     const s = input.trim();
     if (s === '' || s.length > MAX_INPUT_LENGTH || !/^[\d., ]+$/.test(s)) {
         return null;
@@ -57,7 +58,9 @@ export function parseToMinor(input: string): number | null {
     }
 
     const minor = Number(digits) * 100 + Number(fractionPart.padEnd(2, '0'));
-    return Number.isSafeInteger(minor) && minor > 0 ? minor : null;
+    // Transaction amounts are never zero (§1); a balance may be (`allowZero`, M2/3 "Sold actual").
+    if (!Number.isSafeInteger(minor) || minor < 0) return null;
+    return minor > 0 || options.allowZero === true ? minor : null;
 }
 
 /** "1234", "1.234", "1 234 567": digits, optionally grouped by 3 with one kind of separator. */

@@ -1,7 +1,8 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft } from 'lucide-react';
 import { useId, useMemo } from 'react';
 import { Link } from 'react-router';
 import { useCurrentUser } from '@/app/AppLayout';
+import { SelectRow } from '@/components/form/SelectRow';
 import { Notice } from '@/components/Notice';
 import { Switch } from '@/components/ui/switch';
 import { ApiError, NetworkError } from '@/lib/api';
@@ -26,53 +27,6 @@ function errorMessage(error: unknown): string {
         return first ?? (error.message || ro.settings.saveFailed);
     }
     return ro.settings.saveFailed;
-}
-
-/**
- * A settings row whose value is chosen from a native <select> (mobile-friendly); the select covers
- * the whole row, so the row looks like the mockup (label, value, chevron).
- */
-function SelectRow<T extends string | number>({
-    label,
-    value,
-    display,
-    options,
-    onChange,
-}: {
-    label: string;
-    value: T;
-    display: string;
-    options: { value: T; label: string }[];
-    onChange: (value: T) => void;
-}) {
-    const id = useId();
-
-    return (
-        <div className="relative flex min-h-[56px] items-center justify-between gap-4 px-4 focus-within:bg-muted/60">
-            <label htmlFor={id} className="text-[16px] leading-6">
-                {label}
-            </label>
-            <span className="flex min-w-0 items-center gap-1 text-[15px] text-muted-foreground" aria-hidden>
-                <span className="truncate">{display}</span>
-                <ChevronRight className="size-4 shrink-0" />
-            </span>
-            <select
-                id={id}
-                value={String(value)}
-                onChange={(event) => {
-                    const option = options.find((o) => String(o.value) === event.target.value);
-                    if (option) onChange(option.value);
-                }}
-                className="absolute inset-0 cursor-pointer opacity-0"
-            >
-                {options.map((option) => (
-                    <option key={String(option.value)} value={String(option.value)}>
-                        {option.label}
-                    </option>
-                ))}
-            </select>
-        </div>
-    );
 }
 
 /** S2 Setări — only the cycle fields in M1 (profile, password and theme come later). */
